@@ -2,6 +2,8 @@
 
 Étapes a à g : compte, démarrage, objectifs, missions du jour, évolution, ceintures, binôme, rappels, import par texte collé, PDF, Word, Excel, CSV ou TXT (10 Mo maximum).
 
+Pour mettre le site en ligne pas à pas, lis [GUIDE.md](GUIDE.md).
+
 ## 1. Essayer tout de suite, sans compte Supabase
 
 Il faut Node.js 20.9 ou plus. Dans le dossier `mon-dojo` :
@@ -99,6 +101,15 @@ Les signalements se lisent dans Supabase, table `reports`.
 - Aucun rappel un jour de repos, en pause, ou quand la mission est faite.
 - Après 3 jours sans séance, l'accueil propose de reprendre avec 12 minutes.
 - Le dimanche et le lundi, l'accueil propose le bilan de la semaine.
+
+### Hors ligne et compte
+
+Le mode hors ligne marche sur le site en ligne, pas avec `npm run dev` ni `npm run demo`.
+
+- Ouvre l’accueil avec du réseau, attends quelques secondes, puis passe en mode avion.
+- Coche une mission : elle part toute seule au retour du réseau.
+- Dans Profil, télécharge tes données.
+- Avec un compte d’essai, supprime le compte : la reconnexion est refusée.
 
 ## 5. Où trouver quoi
 

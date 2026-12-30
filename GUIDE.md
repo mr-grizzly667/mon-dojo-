@@ -1,0 +1,95 @@
+# Guide pour débutant : mettre Mon Dojo en ligne
+
+Trois services gratuits travaillent ensemble :
+
+- **GitHub** garde le code.
+- **Supabase** garde les comptes et les données.
+- **Vercel** affiche le site.
+
+Ton site : https://mon-dojo-smoky.vercel.app
+
+## A. Ce qu'il te reste à faire
+
+### 1. Allumer les rappels (5 minutes)
+
+La clé privée est déjà créée sur ton ordinateur. Personne d'autre ne doit la voir.
+
+1. Dans le dossier `mon-dojo`, ouvre le fichier `.env.local` avec le Bloc-notes.
+2. Trouve la ligne `VAPID_PRIVATE_KEY=`. Copie seulement ce qui suit le signe `=`.
+3. Sur https://vercel.com, ouvre ton projet, puis **Settings > Environment Variables**.
+4. Ajoute une variable. Nom : `VAPID_PRIVATE_KEY`. Valeur : ce que tu as copié. Coche **Production**, puis enregistre.
+5. Va dans **Deployments**. Sur la première ligne, ouvre le menu **…** et choisis **Redeploy**.
+6. Dans Mon Dojo : **Profil > Régler mes rappels > Activer les rappels**, puis **Envoyer un essai**.
+
+Garde toujours la même clé. Si tu la changes, chaque personne devra réactiver ses rappels.
+
+### 2. Permettre à tout le monde de s'inscrire
+
+Sans service d'envoi, Supabase n'envoie des e-mails qu'aux membres de ton projet. Les autres personnes ne recevront pas leur lien de confirmation.
+
+1. Crée un compte chez un service d'envoi d'e-mails, par exemple Brevo ou Resend.
+2. Suis ses étapes pour valider ton adresse ou ton nom de domaine.
+3. Note ses réglages **SMTP** : serveur, port, identifiant, mot de passe.
+4. Dans Supabase, ouvre **Authentication > Emails > SMTP Settings**. Active l'envoi personnalisé et remplis les cases.
+5. Inscris-toi avec une autre adresse pour vérifier que l'e-mail arrive.
+
+### 3. Afficher une adresse de contact (conseillé)
+
+Dans Vercel, ajoute la variable `CONTACT_EMAIL` avec l'adresse que tu acceptes de rendre publique. Redéploie. Elle s'affiche sur la page Confidentialité.
+
+## B. Installer l'app sur un téléphone
+
+- **Android (Chrome)** : ouvre le site, puis **Profil > Installer**.
+- **iPhone (Safari)** : touche le bouton de partage, puis **Sur l'écran d'accueil**. Ouvre ensuite l'app depuis cette icône. Sans cela, iPhone ne permet pas les rappels. Il faut iOS 16.4 ou plus.
+
+Ouvre l'app une fois avec du réseau. Tes missions du jour marcheront ensuite sans connexion.
+
+## C. Changer quelque chose plus tard
+
+1. Modifie le code, puis vérifie-le :
+
+```powershell
+npm test
+```
+```powershell
+npm run types
+```
+```powershell
+npm run build
+```
+
+2. S'il y a un nouveau fichier dans `supabase/migrations`, exécute-le **d'abord** dans Supabase, menu **SQL Editor**. Chaque fichier s'exécute une seule fois.
+3. Envoie ensuite le code sur la branche `main` de GitHub. Vercel met le site à jour tout seul, en une minute environ.
+
+Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'ancienne version, menu **…**, puis **Instant Rollback**.
+
+## D. Tout refaire depuis zéro
+
+1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0008`.
+2. **GitHub** : crée un dépôt et envoie le code. Le fichier `.env.local` ne part jamais : c'est voulu.
+3. **Vercel** : **Add New > Project**, choisis le dépôt, puis ajoute ces variables.
+
+| Nom | Où trouver la valeur |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > Data API |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys, clé **publishable** |
+| `NEXT_PUBLIC_SITE_URL` | l'adresse du site, sans `/` à la fin |
+| `VAPID_PRIVATE_KEY` | `npm run cle-rappels`, puis le fichier `.env.local` |
+
+4. **Supabase > Authentication > URL Configuration** : mets l'adresse du site dans **Site URL**. Ajoute la même adresse suivie de `/**` dans **Redirect URLs**.
+5. **Rappels** : ouvre `supabase/planifier-rappels.sql`, remplace l'adresse du site par la tienne, puis exécute-le dans **SQL Editor**.
+
+N'utilise jamais la clé **secret** de Supabase : l'app n'en a pas besoin.
+
+## E. En cas de problème
+
+| Ce que tu vois | Quoi faire |
+|---|---|
+| « Internal Server Error » | Vérifie les variables dans Vercel, puis redéploie. |
+| « Les notifications ne sont pas encore disponibles » | La clé `VAPID_PRIVATE_KEY` manque, ou tu n'as pas redéployé. |
+| L'essai arrive, mais pas le rappel du jour | Vérifie l'heure choisie. Il n'y a pas de rappel un jour de repos, ni quand la mission est faite. |
+| Pas d'e-mail de confirmation | Regarde les indésirables, puis la partie A.2. |
+| Le lien de l'e-mail a expiré | Demande un nouveau lien avec « Mot de passe oublié ». |
+| Le site ne répond plus après une longue absence | Supabase met en pause les projets gratuits inactifs. Ouvre ton projet et réactive-le. |
+
+Pour lire les signalements entre binômes : Supabase > **Table Editor** > `reports`.
