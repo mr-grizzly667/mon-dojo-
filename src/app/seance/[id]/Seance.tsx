@@ -4,6 +4,7 @@ import { Anneau } from "@/components/Anneau";
 import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { duree } from "@/domain/dates";
+import { guider, tempsEnCours } from "@/domain/motivation/guide";
 import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 import { Bravo } from "../Bravo";
@@ -14,7 +15,7 @@ const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficil
 /** On garde des heures, pas un compteur : le temps reste juste même si le téléphone se met en veille. */
 type Chrono = { cumul: number; depart: number | null };
 
-export function Seance({ mission: m, unite, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; unite: string | null; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
+export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
   const cle = `minuteur-${m.id}`;
   const [bravo, setBravo] = useState<{ attente: boolean; faites: number; suivantes: typeof suivantes }>();
   const [son, setSon] = useState(true), avant = useRef<number | null>(null);
@@ -75,6 +76,8 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour, faites, su
     setBravo({ attente: !!r.attente, faites, suivantes });
   });
 
+  const temps = guider(m.titre, m.minutes, icone), ici = tempsEnCours(temps, s);
+
   if (fin) return (
     <>
       <label><span className="etiquette">Temps passé, en minutes</span><input className="champ" type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={(e) => setMinutes(Math.round(Number(e.target.value)))} /></label>
@@ -91,26 +94,33 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour, faites, su
 
   return (
     <>
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8">
-        <Anneau part={s / cible} graduations className={`w-full max-w-72 ${chrono.depart ? "" : "opacity-95"}`}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
+        <Anneau part={s / cible} graduations className={`w-full max-w-60 ${chrono.depart ? "" : "opacity-95"}`}>
         <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</p>
         <p className="text-doux">{s / 60 >= m.minutes ? "Temps atteint !" : `sur ${duree(m.minutes)}`}</p></Anneau>
-        <p className="text-center text-doux">{s >= cible ? "Tu peux terminer, ou continuer si l'élan est là." : chrono.depart ? "Une seule chose à la fois. L'écran reste allumé." : s ? "En pause. Respire, puis reprends." : "Prépare ce qu'il te faut, puis lance-toi."}</p>
+        <p className="text-center text-doux">{s >= cible ? "Tu peux terminer, ou continuer si l'élan est là." : chrono.depart ? "Une seule chose à la fois. L'écran reste allumé." : s ? "En pause. Respire, puis reprends." : "Voici comment t'y prendre."}</p>
+        <ol className="carte flex w-full flex-col gap-1 p-3" aria-label="Déroulé de la séance">{temps.map((t, i) => {
+          const actif = i === ici && s > 0 && s < cible, passe = s >= cible || i < ici;
+          return <li key={i} aria-current={actif ? "step" : undefined} className={`flex items-baseline gap-3 rounded-2xl px-3 py-1.5 ${actif ? "bg-teinte font-bold" : passe ? "text-doux" : ""}`}>
+            <span className="w-14 shrink-0 text-sm font-bold whitespace-nowrap">{passe ? <>✓<span className="sr-only"> passé</span></> : duree(t.minutes)}</span><span>{t.texte}</span></li>;
+        })}</ol>
         <button className="btn-texte" aria-pressed={son} onClick={() => { const v = !son; setSon(v); try { localStorage.setItem("gong", v ? "oui" : "non"); } catch {} }}>Gong à la fin : {son ? "oui" : "non"}</button>
       </div>
-      <button className={s >= cible ? "btn-bord" : "btn min-h-16 text-lg"} onClick={() => { preparerGong(); regler(chrono.depart ? { cumul: ecoule, depart: null } : { cumul: ecoule, depart: Date.now() }); }}>{chrono.depart ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
-      <button className={s >= cible ? "btn min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
-      {!chrono.depart && <ModifierMission mission={m} jour={jour} />}
+      {/* Le bouton utile reste toujours sous le pouce. */}
+      <button className={s >= cible ? "btn-bord" : "btn sticky bottom-4 z-10 min-h-16 text-lg"} onClick={() => { preparerGong(); regler(chrono.depart ? { cumul: ecoule, depart: null } : { cumul: ecoule, depart: Date.now() }); }}>{chrono.depart ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
+      <button className={s >= cible ? "btn sticky bottom-4 z-10 min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
+      {!chrono.depart && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
     </>
   );
 }
 
-function ModifierMission({ mission: m, jour }: { mission: Mission; jour: string }) {
+function ModifierMission({ mission: m, jour, ouvert }: { mission: Mission; jour: string; ouvert: boolean }) {
+  const vu = useRef(false);
   const [d, setD] = useState({ titre: m.titre, minutes: m.minutes, date: m.date < jour ? jour : m.date });
   const [retour, setRetour] = useState<{ erreur?: string; ok?: string }>({});
   const [occupe, demarrer] = useTransition();
   return (
-    <details>
+    <details open={ouvert} ref={(d) => { if (ouvert && !vu.current) { vu.current = true; d?.scrollIntoView({ block: "center" }); } }}>
       <summary className="btn-texte w-full">Modifier cette mission</summary>
       <div className="carte mt-2 flex flex-col gap-3">
         <label><span className="etiquette">Titre</span><textarea className="champ" rows={2} maxLength={500} value={d.titre} onChange={(e) => setD({ ...d, titre: e.target.value })} /></label>

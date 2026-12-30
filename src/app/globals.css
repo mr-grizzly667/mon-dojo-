@@ -13,7 +13,7 @@
     --fond: #0e1f1d; --carte: rgb(27 46 43 / .82); --plein: #1b2e2b; --encre: #f1fbf7; --doux: #b6cdc5; --trait: rgb(255 255 255 / .18);
     --vent: #8ef0d6; --sur: #0d2a25; --teinte: #21453f; --alerte: #ffb0b8; --reflet: rgb(255 255 255 / .16); --ombre: rgb(0 0 0 / .5);
     --matin1: #24343f; --matin2: #2c4a48; --jour1: #163a40; --jour2: #1c4a43; --soir1: #33283e; --soir2: #4a3540; --nuit1: #0b1820; --nuit2: #14302f;
-    --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #f3ecca; --petale: #a86f7c;
+    --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #55746f; --petale: #a86f7c;
   }
 }
 :root[data-theme="sombre"] {
@@ -21,7 +21,7 @@
   --fond: #0e1f1d; --carte: rgb(27 46 43 / .82); --plein: #1b2e2b; --encre: #f1fbf7; --doux: #b6cdc5; --trait: rgb(255 255 255 / .18);
   --vent: #8ef0d6; --sur: #0d2a25; --teinte: #21453f; --alerte: #ffb0b8; --reflet: rgb(255 255 255 / .16); --ombre: rgb(0 0 0 / .5);
   --matin1: #24343f; --matin2: #2c4a48; --jour1: #163a40; --jour2: #1c4a43; --soir1: #33283e; --soir2: #4a3540; --nuit1: #0b1820; --nuit2: #14302f;
-  --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #f3ecca; --petale: #a86f7c;
+  --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #55746f; --petale: #a86f7c;
 }
 /* Le ciel suit l'heure de la personne. */
 :root { --ciel1: var(--matin1); --ciel2: var(--matin2); --brise: linear-gradient(135deg, #e3fbb0, #8ef0d6 45%, #3cc4b4); --sortie: cubic-bezier(.16, 1, .3, 1); --ressort: cubic-bezier(.34, 1.4, .64, 1); }

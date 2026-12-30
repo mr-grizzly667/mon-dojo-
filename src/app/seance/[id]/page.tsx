@@ -9,7 +9,7 @@ import { Seance } from "./Seance";
 
 export const metadata: Metadata = { title: "Séance" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ modifier?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { sb, jour, profil } = await moi();
@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <main data-moment={momentDuJour(profil.fuseau)} className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 p-5 pb-8">
       <Link className="btn-texte -ml-3 self-start" href="/">Retour</Link>
       <header><p className="text-doux">{objectif.icone} {objectif.nom}</p><h1>{m.titre}</h1></header>
-      <Seance mission={m} unite={objectif.unite} note={lu<{ note: string } | null>(note)?.note ?? ""} jour={jour}
+      <Seance mission={m} unite={objectif.unite} icone={objectif.icone} modifier={(await searchParams).modifier === "1"} note={lu<{ note: string } | null>(note)?.note ?? ""} jour={jour}
         faites={duJour.faites.filter((x) => x.id !== id).length + 1} suivantes={duJour.aFaire.filter((x) => x.id !== id).map((x) => ({ id: x.id, titre: x.titre, minutes: x.minutes }))} />
     </main>
   );

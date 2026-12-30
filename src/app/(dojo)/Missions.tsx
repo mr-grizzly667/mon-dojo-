@@ -4,11 +4,28 @@ import { useState, useTransition } from "react";
 import { retirerAttente, terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { dire, duree } from "@/domain/dates";
+import { guider, titreVague } from "@/domain/motivation/guide";
 import { alleger } from "@/domain/planification/alleger";
 import { annulerMission, rattraper, reporter, reprendreDoucement } from "@/server/actions";
 import type { Mission } from "@/server/types";
 
-export function LigneMission({ mission: m, objectif, unite, premiere }: { mission: Mission; objectif: string; unite: string | null; premiere: boolean }) {
+export type LigneDuJour = { mission: Mission; objectif: string; icone: string; unite: string | null; etape: { rang: number; total: number; titre: string; critere: string } | null };
+
+/** La journée dans l'ordre : ce qu'il faut faire maintenant, ce qui vient ensuite, ce qui est fini. */
+export function MissionsDuJour({ lignes }: { lignes: LigneDuJour[] }) {
+  const attente = useAttente();
+  const finie = (l: LigneDuJour) => l.mission.statut === "faite" || attente.some((x) => x.id === l.mission.id);
+  const [maintenant, ...ensuite] = lignes.filter((l) => !finie(l)), finies = lignes.filter(finie);
+  return (
+    <>
+      {maintenant && <section className="flex flex-col gap-2"><h2>À faire maintenant</h2><ul><LigneMission key={maintenant.mission.id} {...maintenant} vedette /></ul></section>}
+      {ensuite.length > 0 && <section className="flex flex-col gap-2"><h2>Ensuite</h2><ul className="flex flex-col gap-3">{ensuite.map((l) => <LigneMission key={l.mission.id} {...l} />)}</ul></section>}
+      {finies.length > 0 && <section className="flex flex-col gap-2"><h2>C'est fait</h2><ul className="flex flex-col gap-3">{finies.map((l) => <LigneMission key={l.mission.id} {...l} />)}</ul></section>}
+    </>
+  );
+}
+
+function LigneMission({ mission: m, objectif, icone, unite, etape, vedette }: LigneDuJour & { vedette?: boolean }) {
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
   const enAttente = useAttente().some((x) => x.id === m.id);
@@ -19,27 +36,37 @@ export function LigneMission({ mission: m, objectif, unite, premiere }: { missio
     setErreur(r.erreur);
   });
   // Pendant l'envoi, la case montre déjà le résultat attendu.
-  const cochee = occupe ? !faite : faite;
+  const cochee = occupe ? !faite : faite, vague = titreVague(m.titre);
   return (
-    <li className="carte flex flex-col gap-3">
+    <li className={`carte flex flex-col gap-4 ${vedette ? "border-2 border-vent" : ""}`}>
       <div className="flex items-center gap-3">
         <button onClick={cocher} disabled={occupe} aria-pressed={cochee} aria-label={`${cochee ? "Décocher" : "Cocher"} : ${m.titre}`}
           className="-m-2 grid size-14 shrink-0 place-items-center disabled:opacity-100">
           <span className={`grid size-9 place-items-center rounded-full border-2 text-lg font-extrabold ${cochee ? "arrive border-vent bg-vent text-sur" : "border-doux"}`}>{cochee && "✓"}</span>
         </button>
         <Link href={`/seance/${m.id}`} className="min-w-0 flex-1 py-1">
-          <h3 className={cochee ? "text-doux line-through" : ""}>{m.titre}</h3>
-          <p className="text-sm text-doux">{objectif} · {duree(m.minutes)}{m.quantite && ` · ${m.quantite} ${unite ?? ""}`}</p>
+          <h3 className={`wrap-anywhere ${cochee ? "text-doux line-through" : vedette ? "text-xl leading-snug" : ""}`}>{m.titre}</h3>
+          <p className="text-sm text-doux">{icone} {objectif} · {duree(m.minutes)}{m.quantite && ` · ${m.quantite} ${unite ?? ""}`}</p>
         </Link>
       </div>
-      {premiere && !cochee && <Link href={`/seance/${m.id}`} className="btn">Commencer</Link>}
+      {vedette && !cochee && <>
+        {etape && <div className="rounded-2xl bg-teinte px-4 py-3">
+          <p className="font-semibold wrap-anywhere">Étape {etape.rang} sur {etape.total} : {etape.titre}</p>
+          {etape.critere && <p className="text-sm wrap-anywhere">Ton but : {etape.critere}</p>}
+        </div>}
+        {vague && <p className="text-sm">Ce titre ne dit pas encore quoi faire. <Link className="font-semibold underline underline-offset-4" href={`/seance/${m.id}?modifier=1`}>Le préciser</Link></p>}
+        <div><h4 className="mb-2 font-bold">Comment t'y prendre</h4>
+          <ol className="flex flex-col gap-2">{guider(m.titre, m.minutes, icone).map((t, i) => (
+            <li key={i} className="flex items-baseline gap-3"><span className="w-16 shrink-0 text-sm font-bold whitespace-nowrap text-vent">{duree(t.minutes)}</span><span>{t.texte}</span></li>))}</ol></div>
+        <Link href={`/seance/${m.id}`} className="btn">Commencer</Link>
+      </>}
       {erreur && <Message retour={{ erreur }} />}
     </li>
   );
 }
 
-export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition, absence, discret }: {
-  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null; absence: boolean; discret?: boolean;
+export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition, absence, discret, premiere }: {
+  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null; absence: boolean; discret?: boolean; premiere?: { id: string; titre: string; minutes: number };
 }) {
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
@@ -50,7 +77,8 @@ export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartit
       {absence && <>
         <button className="btn" disabled={occupe} onClick={() => demarrer(async () => setErreur((await reprendreDoucement(id)).erreur))}>Reprendre avec 12 minutes</button>
         <p className="text-sm text-doux">Une seule petite mission aujourd'hui. Ton programme reprend au prochain jour prévu.</p></>}
-      <button className={absence || discret ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
+      {premiere && <Link className={absence || discret ? "btn-bord" : "btn"} href={`/seance/${premiere.id}`}><span className="line-clamp-2">La faire maintenant : {premiere.titre} · {duree(premiere.minutes)}</span></Link>}
+      <button className={absence || discret || premiere ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
       <p className="text-sm text-doux">{finDecalage > fin ? `Ton programme finira le ${dire(finDecalage, true)}, au lieu du ${dire(fin, true)}.` : "La date de fin ne change pas."}</p>
       {finRepartition ? <>
         <button className="btn-bord" disabled={occupe} onClick={() => lancer("repartir")}>Répartir le retard</button>

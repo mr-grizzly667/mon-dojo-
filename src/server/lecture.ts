@@ -43,18 +43,20 @@ export async function missionsDuJour() {
   const tous = await objectifs();
   const actifs = tous.filter((o) => o.statut === "actif");
   const ids = actifs.map((o) => o.id);
-  if (!ids.length) return { tous, actifs, retard: [], aFaire: [], faites: [], prochaine: null, raison: null };
-  const [ouvertes, faites, suivantes, raisons] = await Promise.all([
+  if (!ids.length) return { tous, actifs, retard: [], aFaire: [], faites: [], prochaine: null, raison: null, etapes: [] };
+  const [ouvertes, faites, suivantes, raisons, etapes] = await Promise.all([
     sb.from("missions").select(COL_MISSION).in("goal_id", ids).eq("statut", "a_faire").lte("date", jour).order("date").order("position"),
     sb.from("missions").select(COL_MISSION).in("goal_id", ids).eq("statut", "faite").eq("faite_date", jour).order("position"),
     sb.from("missions").select(COL_MISSION).in("goal_id", ids).eq("statut", "a_faire").gt("date", jour).order("date").order("position").limit(1),
     sb.from("goal_private").select("raison").eq("goal_id", ids[0]),
+    sb.from("steps").select("id,goal_id,titre,critere").in("goal_id", ids).order("position"),
   ]);
   const o = lu<Mission[]>(ouvertes);
   return {
     tous, actifs, faites: lu<Mission[]>(faites),
     retard: o.filter((m) => m.date < jour), aFaire: o.filter((m) => m.date === jour),
     prochaine: lu<Mission[]>(suivantes)[0] ?? null, raison: lu<{ raison: string }[]>(raisons)[0]?.raison ?? null,
+    etapes: lu<{ id: string; goal_id: string; titre: string; critere: string }[]>(etapes),
   };
 }
 

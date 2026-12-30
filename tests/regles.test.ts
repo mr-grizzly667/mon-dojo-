@@ -6,6 +6,7 @@ import { decaler } from "@/domain/planification/decaler";
 import { faisabilite } from "@/domain/planification/faisabilite";
 import { genererMissions } from "@/domain/planification/generer";
 import { calculerSemaine } from "@/domain/progression/semaine";
+import { guider, tempsEnCours, titreVague } from "@/domain/motivation/guide";
 
 const semaine = (minutes: number, jours = [1, 2, 3, 4, 5]) => jours.map((jour) => ({ jour, minutes }));
 const LUNDI = "2027-01-04";
@@ -108,5 +109,26 @@ describe("semaine en un coup d'œil", () => {
     expect(momentDuJour("Europe/Paris", t)).toBe("nuit");
     expect(momentDuJour("America/New_York", t)).toBe("jour");
     expect(momentDuJour("Africa/Abidjan", new Date("2026-12-30T00:10:00Z"))).toBe("nuit");
+  });
+});
+
+describe("guide de la mission", () => {
+  it("fait toujours exactement la durée prévue, sans temps vide", () => {
+    for (let m = 1; m <= 600; m++) { const t = guider("Lire le chapitre 2", m); expect(t.reduce((s, x) => s + x.minutes, 0)).toBe(m); expect(t.every((x) => x.minutes > 0)).toBe(true); }
+  });
+  it("suit le premier verbe du titre et reste neutre s'il ne le connaît pas", () => {
+    const debut = (t: string, i = "") => guider(t, 30, i)[0].texte;
+    expect(debut("Écrire un court texte et le corriger")).toContain("idées");
+    expect(debut("Refaire les exercices ratés")).toContain("problème");
+    expect(debut("Séance facile", "🏃")).toContain("Échauffe");
+    expect(debut("Zorglub")).toContain("Prépare ce qu'il te faut");
+  });
+  it("repère les titres qui ne disent pas quoi faire", () => {
+    expect(["Mission 1", "Séance 12", "Jour 3 :", "4"].every(titreVague)).toBe(true);
+    expect(["Mission 1 : lire le cours", "Lire 10 pages", "Étape finale"].some(titreVague)).toBe(false);
+  });
+  it("sait quel temps est en cours", () => {
+    const t = guider("Lire", 30);
+    expect([0, 179, 180, 1799, 5000].map((s) => tempsEnCours(t, s))).toEqual([0, 0, 1, 2, 2]);
   });
 });
