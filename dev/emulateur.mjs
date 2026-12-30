@@ -72,27 +72,38 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
     return enTantQue(db, moi, async (tx) => {
       if (chemin.startsWith("rpc/")) {
         const nom = chemin.slice(4);
-        const { rows: [f] } = await tx.query("select proargnames n, array(select format_type(t, null) from unnest(proargtypes) t) t from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [nom]);
+        const { rows: [f] } = await tx.query("select proretset plusieurs, (proargnames)[1:pronargs] n, array(select format_type(t, null) from unnest(proargtypes) t) t from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [nom]);
         if (!f) return { statut: 404, corps: { message: "Fonction absente" } };
         const args = (f.n ?? []).map((n, i) => `${id(n)} => ($1::jsonb ${f.t[i].startsWith("json") ? "->" : "->>"} '${n}')::${f.t[i]}`);
+        if (f.plusieurs) return { corps: (await tx.query(`select coalesce(json_agg(x), '[]') r from public.${id(nom)}(${args}) x where $1::jsonb is not null`, [JSON.stringify(corps ?? {})])).rows[0].r };
         const { rows } = await tx.query(`select to_json(public.${id(nom)}(${args})) r, $1::jsonb is null`, [JSON.stringify(corps ?? {})]);
         return { corps: rows[0].r };
       }
       const table = `public.${id(chemin)}`, { ou, v } = filtres(url.searchParams);
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => (c === "*" ? "*" : id(c.trim()))).join(",");
+      const rendre = (r) => {
+        if (!req.headers.accept?.includes("pgrst.object")) return { corps: r };
+        return r.length === 1 ? { corps: r[0] } : { statut: 406, corps: { code: "PGRST116", message: "Une ligne attendue", details: `The result contains ${r.length} rows` } };
+      };
+      const ecrire = async (sql, p) => {
+        const voir = req.headers.prefer?.includes("return=representation"), { rows } = await tx.query(sql + (voir ? ` returning ${cols}` : ""), p);
+        return voir ? rendre(rows) : { statut: 204 };
+      };
       if (req.method === "PATCH") {
         const n = v.length, c = Object.keys(corps);
-        await tx.query(`update ${table} set ${c.map((k, i) => `${id(k)} = $${n + i + 1}`)}${ou}`, [...v, ...Object.values(corps)]);
-        return { statut: 204 };
+        return ecrire(`update ${table} set ${c.map((k, i) => `${id(k)} = $${n + i + 1}`)}${ou}`, [...v, ...Object.values(corps)]);
       }
-      if (req.method === "DELETE") { await tx.query(`delete from ${table}${ou}`, v); return { statut: 204 }; }
+      if (req.method === "DELETE") return ecrire(`delete from ${table}${ou}`, v);
+      if (req.method === "POST" && corps && !Array.isArray(corps)) {
+        const c = Object.keys(corps);
+        return ecrire(`insert into ${table} (${c.map(id)}) values (${c.map((_, i) => `$${i + 1}`)})`, Object.values(corps));
+      }
       if (req.method !== "GET") throw new Error("Opération absente de la démo");
       const tri = (url.searchParams.get("order") ?? "").split(",").filter(Boolean).map((o) => { const [c, s] = o.split("."); return `${id(c)} ${s === "desc" ? "desc" : "asc"}`; });
       const lim = Math.min(Number(url.searchParams.get("limit")) || 1000, 1000), saut = Number(url.searchParams.get("offset")) || 0; // 1 000 lignes au plus, comme Supabase
       const { rows } = await tx.query(`select coalesce(json_agg(t), '[]') r from (select ${cols} from ${table}${ou}${tri.length ? ` order by ${tri}` : ""} limit ${lim} offset ${saut}) t`, v);
       const r = rows[0].r;
-      if (req.headers.accept?.includes("pgrst.object")) return r.length === 1 ? { corps: r[0] } : { statut: 406, corps: { code: "PGRST116", message: "Une ligne attendue", details: `The result contains ${r.length} rows` } };
-      return { corps: r };
+      return rendre(r);
     });
   }
 

@@ -26,7 +26,7 @@ export default async function Profil() {
       <Link className="btn-bord" href="/securite">Sécurité du compte</Link>
       <Installer />
       <section className="carte flex flex-col gap-3"><h2>Mes données</h2>
-        <p>Tes objectifs, missions, notes et bilans dans un seul fichier.</p>
+        <p>Tes objectifs, missions, notes, bilans et projets dans un seul fichier.</p>
         <a className="btn-bord" href="/api/export" download>Télécharger mes données</a>
         <Link className="btn-texte" href="/confidentialite">Lire la page Confidentialité</Link></section>
       <Deconnexion />

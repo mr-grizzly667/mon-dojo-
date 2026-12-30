@@ -6,18 +6,20 @@ import { GarderPages } from "@/components/HorsLigne";
 import { MotDuSensei } from "@/components/Kaze";
 import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
-import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine } from "@/server/lecture";
+import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine, tableauProjets } from "@/server/lecture";
 import { CEINTURES } from "@/domain/progression/ceintures";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { MissionsDuJour, MoinsDeTemps, Rattrapage } from "./Missions";
+import { ResumeProjets, TachesDuJour } from "./Projets";
 import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine()]);
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets()]);
   const invite = (await cookies()).has("invitation");
-  if (!tous.length) redirect("/demarrage");
+  if (!tous.length && !projets.projets) redirect("/demarrage");
+  const taches = projets.taches, nTaches = taches.length > 1 ? `${taches.length} tâches t'attendent` : "Une tâche t'attend";
 
   const rattrapages = (await Promise.all([...new Set(retard.map((m) => m.goal_id))].map(objectif))).filter((o) => o !== null).map((o) => {
     const r = calculerRattrapage(o, jour);
@@ -31,9 +33,9 @@ export default async function Aujourdhui() {
   const total = reste + faites.reduce((t, m) => t + m.minutes, 0);
   const contexte: Contexte = !aFaire.length && faites.length ? "fini" : retard.length ? "retour" : aFaire.length ? (faites.length ? "milieu" : jourSemaine(jour) === 1 ? "lundi" : "a_faire") : faites.length ? "fini" : "repos";
   const mot = motDuSensei(contexte, ecartJours("2026-01-01", jour), raison);
-  const titre = !actifs.length ? "Aucun objectif actif"
+  const titre = !actifs.length ? (taches.length ? nTaches : tous.length ? "Aucun objectif actif" : "Rien de prévu aujourd'hui")
     : aFaire.length ? (faites.length ? <>Encore {duree(reste)} et c'est gagné</> : <>{aFaire.length > 1 ? `${aFaire.length} missions` : "Une mission"} aujourd'hui, {duree(reste)}{aFaire.length > 1 && " en tout"}</>)
-    : faites.length ? `Journée réussie, ${profil.prenom} !` : retard.length ? "On reprend ?" : "Rien de prévu aujourd'hui";
+    : faites.length ? `Journée réussie, ${profil.prenom} !` : retard.length ? "On reprend ?" : taches.length ? nTaches : "Rien de prévu aujourd'hui";
 
   const salut = { matin: "Bonjour", jour: "Bonjour", soir: "Bonsoir", nuit: "Bonsoir" }[momentDuJour(profil.fuseau)];
   const lignes = [...aFaire, ...faites].map((m) => {
@@ -59,6 +61,8 @@ export default async function Aujourdhui() {
         {rattrapages.filter((r) => r.absence).map((r) => <Rattrapage key={r.id} {...r} />)}
         {jourEnCours && <MissionsDuJour lignes={lignes} />}
         {aFaire.length > 0 && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
+        {/* La mission reste la première chose à faire ; les tâches de projet suivent. */}
+        {taches.length > 0 && <TachesDuJour taches={taches} jour={jour} titre={aFaire.length ? "Tes tâches de projet" : "À faire maintenant"} />}
         {/* La mission du jour passe avant le rattrapage, sauf après une longue absence. */}
         {rattrapages.filter((r) => !r.absence).map((r) => <Rattrapage key={r.id} {...r} discret={aFaire.length > 0} />)}
         {!aFaire.length && prochaine && (
@@ -67,23 +71,25 @@ export default async function Aujourdhui() {
             <Link className="btn-bord" href={`/seance/${prochaine.id}`}>Prendre de l'avance</Link>
           </section>
         )}
-        {!actifs.length && <><p>Tes objectifs sont en pause ou terminés. Ta progression est bien gardée.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></>}
+        {!tous.length && <section className="carte flex flex-col gap-3"><h2>Tu n'as pas encore d'objectif</h2><p>Un objectif te donne une petite mission par jour, en plus de tes projets.</p><Link className="btn-bord self-start" href="/demarrage">Créer un objectif</Link></section>}
+        {tous.length > 0 && !actifs.length && <><p>Tes objectifs sont en pause ou terminés. Ta progression est bien gardée.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></>}
         {actifs.length > 0 && !aFaire.length && !prochaine && !retard.length && (
           <section className="carte flex flex-col gap-3"><h2>Toutes tes missions sont faites</h2><p>Valide tes étapes, ou choisis une nouvelle date pour continuer.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></section>
         )}
       </div>
-      {actifs.length > 0 && (
+      {(actifs.length > 0 || projets.projets > 0) && (
         <div className="flex min-w-0 flex-col gap-4">
           {/* Tant qu'il reste une mission, la consigne passe avant l'avancement. */}
           {aFaire.length > 0 && cadran}
-          <Semaine jours={jours} aujourdhui={jour} />
+          {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} />}
+          {actifs.length > 0 && <><Semaine jours={jours} aujourdhui={jour} />
           <section className="carte"><h2>Mes ceintures</h2>
             <ul className="divide-y divide-trait">{actifs.map((o) => {
               const c = CEINTURES[niveau.get(o.id) ?? 0];
               return <li key={o.id}><Link href={`/evolution?objectif=${o.id}`} className="flex min-h-14 items-center gap-3 py-2">
                 <span className="h-3 w-10 shrink-0 rounded-sm border border-doux" style={{ background: c.couleur }} aria-hidden="true" />
                 <span className="min-w-0 flex-1"><span className="line-clamp-1 font-semibold">{o.nom}</span><span className="block text-sm text-doux">Ceinture {c.nom}</span></span><span aria-hidden="true" className="text-doux">→</span></Link></li>;
-            })}</ul></section>
+            })}</ul></section></>}
         </div>
       )}
     </div>

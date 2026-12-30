@@ -6,7 +6,7 @@ import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
 import { lundi, type Pause } from "@/domain/progression/evolution";
 import { calculerSemaine } from "@/domain/progression/semaine";
-import type { Binome, Ceinture, Etape, Mission, Modele, Objectif } from "./types";
+import type { Binome, Ceinture, Etape, Jalon, Mission, Modele, Objectif, Projet, Resume, TableauProjets, Tache, VueProjet } from "./types";
 
 export const COL_OBJECTIF = "id,nom,icone,couleur,resultat,date_cible,suivi,unite,quantite_seance,statut,termine_le";
 export const COL_MISSION = "id,goal_id,step_id,date,position,titre,minutes,quantite,statut,faite_date,origine";
@@ -147,9 +147,48 @@ export async function ceintures() {
   return { niveau: new Map(l.map((c) => [c.goal_id, c.niveau])), aFeter: new Map(l.filter((c) => !c.fetee).map((c) => [c.goal_id, c.niveau])) };
 }
 
-export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye"; cree_le: string };
+export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye" | "projet_supprime"; cree_le: string };
 /** Dernières opérations sensibles de la personne. */
 export async function journal() {
   const { sb, profil } = await moi();
   return lu<LigneJournal[]>(await sb.from("audit_logs").select("id,action,cree_le").eq("auteur_id", profil.id).order("cree_le", { ascending: false }).limit(10));
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const COL_PROJET = "id,workspace_id,nom,description,categorie,icone,debut,echeance,priorite,statut";
+
+export async function projets() {
+  const { sb, jour } = await moi();
+  const [liste, resumes] = await Promise.all([
+    sb.from("projects").select(COL_PROJET).order("echeance").order("cree_le"),
+    sb.rpc("resume_projets", { p_jour: jour, p_projet: null }),
+  ]);
+  const r = new Map(lu<Resume[]>(resumes).map((x) => [x.project_id, x]));
+  return lu<Projet[]>(liste).map((p) => ({ ...p, resume: r.get(p.id) ?? null }));
+}
+
+export const vueProjet = cache(async (id: string) => {
+  if (!UUID.test(id)) return null;
+  const { sb, jour } = await moi();
+  return lu<VueProjet | null>(await sb.rpc("vue_projet", { p_projet: id, p_jour: jour }));
+});
+
+export async function tache(id: string, projet: string) {
+  if (!UUID.test(id) || !UUID.test(projet)) return null;
+  const { sb } = await moi();
+  const [t, sous, jalons, p] = await Promise.all([
+    sb.from("tasks").select("id,project_id,workspace_id,milestone_id,titre,description,priorite,statut,debut,echeance,minutes_estimees,minutes_passees,terminee_le").eq("id", id).eq("project_id", projet).maybeSingle(),
+    sb.from("subtasks").select("id,titre,faite").eq("task_id", id).order("cree_le").order("id"),
+    sb.from("milestones").select("id,titre,date,atteint_le").eq("project_id", projet).order("date"),
+    sb.from("projects").select("nom,icone,workspace_id").eq("id", projet).maybeSingle(),
+  ]);
+  const ligne = lu<(Omit<Tache, "sous_total" | "sous_faites"> & { description: string; workspace_id: string }) | null>(t), parent = lu<{ nom: string; icone: string } | null>(p);
+  if (!ligne || !parent) return null;
+  const role = lu<string | null>(await sb.rpc("role_dans", { p_espace: ligne.workspace_id }));
+  return { ...ligne, sous: lu<{ id: string; titre: string; faite: boolean }[]>(sous), jalons: lu<Jalon[]>(jalons), projet: parent, modifiable: role !== null && role !== "lecteur" };
+}
+
+export async function tableauProjets() {
+  const { sb, jour } = await moi();
+  return lu<TableauProjets>(await sb.rpc("tableau_projets", { p_jour: jour, p_lundi: lundi(jour) }));
 }

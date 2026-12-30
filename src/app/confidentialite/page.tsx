@@ -10,9 +10,9 @@ export default function Confidentialite() {
       <header><h1>Tes données et toi</h1><p className="text-doux">Mis à jour le 30 décembre 2026.</p></header>
       <p>Mon Dojo garde seulement ce qui sert à suivre tes objectifs. Aucune publicité, aucune revente, aucun outil qui te suit sur d'autres sites.</p>
       <section><h2>Ce que l'app garde</h2><ul>
-        <li>Ton prénom ou surnom, ton adresse e-mail et ton fuseau horaire.</li><li>Tes objectifs, missions, séances, notes et bilans.</li>
+        <li>Ton prénom ou surnom, ton adresse e-mail et ton fuseau horaire.</li><li>Tes objectifs, missions, séances, notes et bilans.</li><li>Tes projets, tâches et jalons, avec leur historique récent.</li>
         <li>Le texte des programmes que tu importes. Le fichier d'origine est effacé juste après sa lecture.</li><li>Tes messages avec ton binôme.</li>
-        <li>Un journal des opérations sensibles : changement de mot de passe, téléchargement de tes données, signalement. Ni contenu, ni adresse IP. Il est effacé après un an.</li>
+        <li>Un journal des opérations sensibles : changement de mot de passe, téléchargement de tes données, signalement, suppression d'un projet. Ni contenu, ni adresse IP. Il est effacé après un an.</li>
         <li>L'adresse technique des appareils où tu actives les rappels.</li></ul></section>
       <section><h2>Qui voit quoi</h2><ul>
         <li>Tes données sont à toi. Une autre personne n'y a pas accès.</li><li>Ton binôme voit seulement les objectifs que tu coches : nom, étapes, temps et avancement.</li>

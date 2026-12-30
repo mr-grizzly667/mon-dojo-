@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0009`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0010`.
 
 ## Espaces et rôles (0009)
 
@@ -19,9 +19,17 @@ Ces tables sont en lecture seule pour l'app. Les invitations et changements de r
 
 Pour une nouvelle table liée à un espace : colonne `workspace_id`, RLS activée, lecture avec `mes_espaces()`, écriture avec `role_dans(workspace_id)`, et un test avec une personne extérieure.
 
+## Projets (0010)
+
+`projects` contient `tasks` (avec leurs `subtasks`), `milestones` et `activity_logs`. Une tâche ne peut viser qu'un jalon de son projet et un responsable de son espace.
+
+- **Avancement** : une tâche terminée vaut 100 %. Sinon, ses sous-tâches faites comptent jusqu'à 90 %. Le projet prend la moyenne de ses tâches. Le calcul est dans `resume_projets`.
+- **Date de fin d'une tâche** : remplie par la base, jamais par l'app.
+- **Suppression d'un projet** : par la personne qui l'a créé, un administrateur ou un propriétaire de l'espace. Elle est notée dans le journal.
+
 ## Limites
 
-100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. Elles sont vérifiées par la base.
+100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. Elles sont vérifiées par la base.
 
 ## Limite connue
 

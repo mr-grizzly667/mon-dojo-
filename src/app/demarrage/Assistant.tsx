@@ -104,6 +104,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         <textarea aria-labelledby="question" className="champ" rows={2} maxLength={120} value={d.nom} onChange={(e) => maj({ nom: e.target.value })} />
         <div><p className="mb-2 text-sm text-doux">Ou pars d'un exemple :</p>
           <div className="flex flex-wrap gap-2">{EXEMPLES.map((x) => <button key={x} className="min-h-12 rounded-2xl border border-doux bg-plein px-4" onClick={() => maj({ nom: x })}>{x}</button>)}</div></div>
+        {premier && <Link className="btn-texte self-start px-0 text-left" href="/projets">Commencer plutôt par un projet</Link>}
         {d.nom.trim().length >= 3 && estVague(d.nom) &&
           <p className="rounded-2xl bg-teinte px-4 py-3">Bonne direction ! Pour bien viser, dis <strong>quoi</strong> exactement. Par exemple : « Courir 5 km sans m'arrêter » plutôt que « Être en forme ».</p>}
         {complet && <p className="rounded-2xl bg-teinte px-4 py-3">Tu as déjà 3 objectifs actifs. Celui-ci sera créé en pause, prêt à démarrer quand tu veux.</p>}

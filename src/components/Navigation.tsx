@@ -2,26 +2,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// « Plus » n'existe que sur téléphone ; Binôme et Profil n'ont leur place directe que sur grand écran.
 const LIENS = [
   ["/", "Aujourd'hui", "M4 11 12 4l8 7v9h-5.5v-6h-5v6H4Z"],
+  ["/projets", "Projets", "M4 6.500h6l2 2.500h8v10H4Z"],
   ["/objectifs", "Objectifs", "M12 4a8 8 0 1 0 8 8M12 8.5a3.5 3.5 0 1 0 3.5 3.5M12 12l7.5-7.5M16 4.5V8h3.5"],
   ["/evolution", "Évolution", "M4 20h16M6.5 16v-3.5M12 16V9M17.5 16V4.5"],
   ["/binome", "Binôme", "M8.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M15.500 5.300a3 3 0 0 1 0 5.400M17 14.300c2.400.6 4 2.300 4 4.700"],
   ["/profil", "Profil", "M12 11.500a3.700 3.700 0 1 0 0-7.500 3.700 3.700 0 0 0 0 7.500ZM4.500 20c.6-3.600 3.600-5.500 7.500-5.500s6.900 1.900 7.500 5.500"],
+  ["/plus", "Plus", "M4.500 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M17.500 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0"],
 ] as const;
+const GRAND = 6, PETIT = [0, 1, 2, 3, 6], DANS_PLUS = ["/plus", "/binome", "/profil", "/rappels", "/securite", "/bilan"];
 
 export function Navigation() {
   const chemin = usePathname();
   const actif = LIENS.findIndex(([href]) => (href === "/" ? chemin === "/" : chemin.startsWith(href)));
+  const surTelephone = DANS_PLUS.some((c) => chemin.startsWith(c)) ? 4 : actif;
+  const actifGrand = actif >= 0 && actif < GRAND ? actif : surTelephone === 4 ? 5 : -1;
   return (
     <nav aria-label="Menu principal" className="verre fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-[2rem] p-1.5 lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-6 lg:w-24 lg:-translate-y-1/2">
       <ul className="relative grid grid-cols-5 lg:grid-cols-1">
-        {actif >= 0 && <li aria-hidden="true" style={{ "--i": `${actif * 100}%` } as React.CSSProperties}
-          className="pointer-events-none absolute top-0 left-0 h-full w-1/5 translate-x-(--i) rounded-[1.6rem] bg-vent transition-transform duration-600 ease-(--ressort) lg:h-1/5 lg:w-full lg:translate-x-0 lg:translate-y-(--i)" />}
+        {surTelephone >= 0 && <li aria-hidden="true" style={{ "--i": `${surTelephone * 100}%`, "--j": `${actifGrand * 100}%` } as React.CSSProperties}
+          className="pointer-events-none absolute top-0 left-0 h-full w-1/5 translate-x-(--i) rounded-[1.6rem] bg-vent transition-transform duration-600 ease-(--ressort) lg:h-1/6 lg:w-full lg:translate-x-0 lg:translate-y-(--j)" />}
         {LIENS.map(([href, nom, trace], i) => (
-          <li key={href}>
+          <li key={href} className={i === GRAND ? "lg:hidden" : PETIT.includes(i) ? "" : "hidden lg:block"}>
             <Link href={href} aria-current={i === actif ? "page" : undefined}
-              className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.6rem] text-[.72rem] transition-colors duration-300 lg:min-h-17 ${i === actif ? "font-bold text-sur" : "font-semibold text-doux hover:text-encre"}`}>
+              className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.6rem] text-[.72rem] transition-colors duration-300 lg:min-h-17 ${i === GRAND ? (surTelephone === 4 ? "font-bold text-sur" : "font-semibold text-doux") : i === actifGrand ? "font-bold text-sur" : "font-semibold text-doux hover:text-encre"}`}>
               <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={trace} /></svg>{nom}</Link>
           </li>))}
       </ul>

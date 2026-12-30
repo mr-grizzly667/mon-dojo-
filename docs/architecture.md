@@ -15,6 +15,6 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase, Vercel.
 
 - **Next.js est gardé** à la place de Vite : le changer obligerait à tout réécrire sans gain.
 - **La base décide des droits.** Chaque table a RLS. L'app n'utilise jamais la clé secrète de Supabase.
-- **Les objectifs appartiennent à une personne, les projets appartiendront à un espace** (phase 3).
+- **Les objectifs appartiennent à une personne, les projets à un espace**.
 - **Aucune IA n'est branchée.** L'accord de la personne qui gère le projet est nécessaire avant tout service payant.
 - **Un nouveau module** prend place dans `src/app`, `src/domain` et `src/server` : on ne déplace pas l'existant.

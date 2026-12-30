@@ -1,3 +1,4 @@
+import type { Priorite, StatutProjet, StatutTache } from "@/domain/projet/schema";
 import type { COULEURS, SUIVIS } from "@/domain/objectif/schema";
 
 export type Statut = "actif" | "pause" | "atteint" | "abandonne";
@@ -28,3 +29,19 @@ export type Binome = {
   depuis: string; prenom: string; jour: string; partages: { goal_id: string; programme: boolean }[]; objectifs: ObjectifPartage[];
   messages: { id: string; moi: boolean; type: "encouragement" | "message"; texte: string; cree_le: string }[];
 };
+
+export type Projet = {
+  id: string; workspace_id: string; nom: string; description: string; categorie: string; icone: string;
+  debut: string | null; echeance: string | null; priorite: Priorite; statut: StatutProjet;
+};
+export type Resume = { project_id: string; total: number; terminees: number; en_retard: number; progression: number };
+export type Tache = {
+  id: string; project_id: string; milestone_id: string | null; titre: string; priorite: Priorite; statut: StatutTache; debut: string | null; echeance: string | null;
+  minutes_estimees: number | null; minutes_passees: number; terminee_le: string | null; sous_total: number; sous_faites: number;
+};
+export type Jalon = { id: string; titre: string; date: string | null; atteint_le: string | null };
+export type Activite = { id: number; project_id?: string; action: "projet_cree" | "tache_creee" | "tache_terminee" | "tache_rouverte" | "jalon_atteint"; titre: string; cree_le: string };
+export type Role = "proprietaire" | "administrateur" | "membre" | "lecteur";
+export type VueProjet = { projet: Projet; role: Role; resume: Resume | null; jalons: Jalon[]; taches: Tache[]; activites: Activite[] };
+export type TacheDuJour = Pick<Tache, "id" | "project_id" | "titre" | "priorite" | "statut" | "echeance" | "minutes_estimees"> & { projet: string; icone: string };
+export type TableauProjets = { projets: number; actifs: number; terminees: number; attente: number; retard: number; taches: TacheDuJour[]; activites: Activite[] };

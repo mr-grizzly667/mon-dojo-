@@ -8,7 +8,7 @@ import { moi } from "@/server/supabase";
 
 export const metadata: Metadata = { title: "Sécurité" };
 
-const ACTIONS = { mot_de_passe_change: "Mot de passe changé", donnees_exportees: "Données téléchargées", signalement_envoye: "Signalement envoyé", compte_supprime: "Compte supprimé" } as const;
+const ACTIONS = { mot_de_passe_change: "Mot de passe changé", donnees_exportees: "Données téléchargées", signalement_envoye: "Signalement envoyé", compte_supprime: "Compte supprimé", projet_supprime: "Projet supprimé" } as const;
 
 export default async function Securite() {
   const [{ profil }, lignes] = await Promise.all([moi(), journal()]);
