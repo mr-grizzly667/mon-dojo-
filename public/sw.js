@@ -64,7 +64,7 @@ self.addEventListener("message", (e) => {
 self.addEventListener("push", (e) => {
   let n = { titre: "Mon Dojo", texte: "Ta mission du jour t'attend.", url: "/" };
   try { n = { ...n, ...e.data.json() }; } catch {}
-  e.waitUntil(self.registration.showNotification(n.titre, { body: n.texte, icon: "/icone-192.png", badge: "/icone-192.png", tag: "rappel", renotify: true, lang: "fr", data: n.url }));
+  e.waitUntil(self.registration.showNotification(n.titre, { body: n.texte, icon: "/icone-192.png", badge: "/icone-192.png", tag: n.sujet ?? "rappel", renotify: true, lang: "fr", data: n.url }));
 });
 
 self.addEventListener("notificationclick", (e) => {

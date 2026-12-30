@@ -11,9 +11,11 @@ import { Echeance, Urgence } from "./Etiquettes";
 const PANNE: Retour = { erreur: "Pas de connexion. Réessaie dans un instant." };
 
 /** Lance une action et garde son message d'erreur. */
-function useAction() {
+export function useAction() {
   const [occupe, demarrer] = useTransition(), [erreur, setErreur] = useState<string>();
-  return { occupe, erreur, faire: (f: () => Promise<Retour>, avant?: () => void) => demarrer(async () => { avant?.(); setErreur((await f().catch(() => PANNE)).erreur); }) };
+  // Une redirection passe par une exception : elle ne doit pas ressembler à une panne.
+  const panne = (e: unknown) => { if ((e as { digest?: string })?.digest?.startsWith("NEXT_REDIRECT")) throw e; return PANNE; };
+  return { occupe, erreur, faire: (f: () => Promise<Retour>, avant?: () => void) => demarrer(async () => { avant?.(); setErreur((await f().catch(panne))?.erreur); }) };
 }
 
 /** Petit formulaire d'ajout : il se vide après chaque réussite, pour enchaîner. */
@@ -21,7 +23,7 @@ export function Ajout({ action, bouton, children }: { action: (e: Retour, f: For
   const forme = useRef<HTMLFormElement>(null), [, demarrer] = useTransition();
   const [retour, envoyer, occupe] = useActionState(async (e: Retour, f: FormData) => {
     const r = await action(e, f).catch(() => PANNE);
-    if (r.ok) { forme.current?.reset(); forme.current?.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus(); }
+    if (r.ok) { forme.current?.reset(); forme.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")?.focus(); }
     return r;
   }, {});
   return (
@@ -46,16 +48,21 @@ export function CaseTache({ tache: t }: { tache: Pick<Tache, "id" | "titre" | "s
   );
 }
 
-function Details({ t, jour }: { t: Tache; jour: string }) {
+/** Le prénom du responsable, seulement dans un projet d'équipe. */
+type Noms = Record<string, string> | undefined;
+
+function Details({ t, jour, noms }: { t: Tache; jour: string; noms: Noms }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-doux">
       <Urgence priorite={t.priorite} /><Echeance date={t.echeance} jour={jour} finie={t.statut === "terminee"} />
       {t.sous_total > 0 && <span>Sous-tâches : {t.sous_faites} sur {t.sous_total}</span>}{t.minutes_estimees && <span>{duree(t.minutes_estimees)}</span>}
+      {noms && <span className="wrap-anywhere">{t.responsable_id ? noms[t.responsable_id] ?? "Ancien membre" : "Sans responsable"}</span>}
+      {t.commentaires > 0 && <span>{t.commentaires > 1 ? `${t.commentaires} commentaires` : "1 commentaire"}</span>}
     </span>
   );
 }
 
-export function ListeTaches({ taches, jour, modifiable }: { taches: Tache[]; jour: string; modifiable: boolean }) {
+export function ListeTaches({ taches, jour, modifiable, noms }: { taches: Tache[]; jour: string; modifiable: boolean; noms: Noms }) {
   return (
     <ul className="carte divide-y divide-trait py-1">{taches.map((t) => (
       <li key={t.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -63,7 +70,7 @@ export function ListeTaches({ taches, jour, modifiable }: { taches: Tache[]; jou
         <Link href={`/projets/${t.project_id}/taches/${t.id}`} className="min-w-0 flex-1">
           <span className={`block font-semibold wrap-anywhere ${t.statut === "terminee" ? "text-doux line-through" : ""}`}>{t.titre}</span>
           {(t.statut === "en_cours" || t.statut === "en_revision") && <span className="mr-2 text-sm font-bold text-vent">{STATUTS_TACHE[t.statut]}</span>}
-          <Details t={t} jour={jour} />
+          <Details t={t} jour={jour} noms={noms} />
         </Link>
       </li>))}</ul>
   );
@@ -72,7 +79,7 @@ export function ListeTaches({ taches, jour, modifiable }: { taches: Tache[]; jou
 const COLONNES = Object.entries(STATUTS_TACHE) as [StatutTache, string][];
 
 /** À la souris, on glisse une carte. Au doigt ou au clavier, on choisit la colonne dans la carte. */
-export function Kanban({ taches, jour, modifiable }: { taches: Tache[]; jour: string; modifiable: boolean }) {
+export function Kanban({ taches, jour, modifiable, noms }: { taches: Tache[]; jour: string; modifiable: boolean; noms: Noms }) {
   const [liste, bouger] = useOptimistic(taches, (l, x: { id: string; statut: StatutTache }) => l.map((t) => (t.id === x.id ? { ...t, statut: x.statut } : t)));
   const { erreur, faire } = useAction(), [survol, setSurvol] = useState<StatutTache>(), prise = useRef<string>(undefined);
   const vers = (id: string, statut: StatutTache) => { if (liste.find((t) => t.id === id)?.statut !== statut) faire(() => deplacerTache(id, statut), () => bouger({ id, statut })); };
@@ -90,7 +97,7 @@ export function Kanban({ taches, jour, modifiable }: { taches: Tache[]; jour: st
             <ul className="flex flex-col gap-3">{colonne.map((t) => (
               <li key={t.id} draggable={modifiable} onDragStart={(e) => { prise.current = t.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.titre); }} onDragEnd={() => { prise.current = undefined; setSurvol(undefined); }}
                 className={`flex flex-col gap-2 rounded-2xl border border-trait bg-plein p-3 ${modifiable ? "lg:cursor-grab" : ""}`}>
-                <Link draggable={false} href={`/projets/${t.project_id}/taches/${t.id}`} className="flex flex-col gap-1"><span className="font-semibold wrap-anywhere">{t.titre}</span><Details t={t} jour={jour} /></Link>
+                <Link draggable={false} href={`/projets/${t.project_id}/taches/${t.id}`} className="flex flex-col gap-1"><span className="font-semibold wrap-anywhere">{t.titre}</span><Details t={t} jour={jour} noms={noms} /></Link>
                 {modifiable && <label className="text-sm"><span className="sr-only">Colonne de {t.titre}</span>
                   <select className="min-h-11 w-full rounded-xl border border-trait bg-carte px-2" value={t.statut} onChange={(e) => vers(t.id, e.target.value as StatutTache)}>{COLONNES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
               </li>))}</ul>
@@ -138,7 +145,7 @@ export function Retirer({ nom, action }: { nom: string; action: () => Promise<Re
 }
 
 /** Deux gestes pour supprimer : le bouton, puis la confirmation. */
-export function Confirmer({ bouton, question, action }: { bouton: string; question: string; action: () => Promise<Retour> }) {
+export function Confirmer({ bouton, question, action, oui = "Oui, supprimer" }: { bouton: string; question: string; action: () => Promise<Retour>; oui?: string }) {
   const [ouvert, setOuvert] = useState(false), [occupe, demarrer] = useTransition(), [erreur, setErreur] = useState<string>();
   if (!ouvert) return <button className="btn-texte text-alerte" onClick={() => setOuvert(true)}>{bouton}</button>;
   return (
@@ -146,8 +153,8 @@ export function Confirmer({ bouton, question, action }: { bouton: string; questi
       <p className="font-semibold">{question}</p>
       <div className="flex flex-wrap gap-2">
         {/* Une redirection après suppression passe par une exception : on ne l'attrape pas. */}
-        <button className="inline-flex min-h-12 items-center rounded-full border-2 border-alerte px-5 font-bold text-alerte" disabled={occupe} onClick={() => demarrer(async () => { const r = await action(); if (r?.erreur) setErreur(r.erreur); })}>{occupe ? "Un instant…" : "Oui, supprimer"}</button>
-        <button className="btn-bord" autoFocus onClick={() => setOuvert(false)}>Garder</button></div>
+        <button className="inline-flex min-h-12 items-center rounded-full border-2 border-alerte px-5 font-bold text-alerte" disabled={occupe} onClick={() => demarrer(async () => { const r = await action(); if (r?.erreur) setErreur(r.erreur); })}>{occupe ? "Un instant…" : oui}</button>
+        <button className="btn-bord" autoFocus onClick={() => setOuvert(false)}>{oui === "Oui, supprimer" ? "Garder" : "Non"}</button></div>
       {erreur && <Message retour={{ erreur }} />}
     </div>
   );

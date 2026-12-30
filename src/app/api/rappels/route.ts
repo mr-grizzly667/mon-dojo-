@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { regrouper, type Avis } from "@/domain/equipe/avis";
 import { composerRappel } from "@/domain/motivation/rappel";
 import { envoyer, etatCle, type Appareil } from "@/server/push";
 
@@ -16,12 +17,18 @@ export async function POST(req: Request) {
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await sb.rpc("prendre_rappels", { p_jeton: corps.jeton });
   if (error || !data) return Response.json({ erreur: "refusé" }, { status: error ? 502 : 403 });
-  const envois = (data as Envoi[]).flatMap((e) => (e.appareils ?? []).map((a) => ({ a, n: composerRappel(e.jour, e.missions) })));
-  const perdus: string[] = [];
+  // Une panne des notifications ne doit pas bloquer les rappels de missions.
+  const suite = await sb.rpc("prendre_avis", { p_jeton: corps.jeton });
+  if (suite.error) console.error("Notifications non lues", suite.error.message);
+  const envois = [
+    ...(data as Envoi[]).flatMap((e) => (e.appareils ?? []).map((a) => ({ a, n: composerRappel(e.jour, e.missions) }))),
+    ...((suite.data ?? []) as { avis: Avis[]; appareils: Appareil[] | null }[]).flatMap((e) => regrouper(e.avis).flatMap((n) => (e.appareils ?? []).map((a) => ({ a, n })))),
+  ];
+  const perdus = new Set<string>();
   let envoyes = 0;
   for (let i = 0; i < envois.length; i += 50) {
-    await Promise.all(envois.slice(i, i + 50).map(async ({ a, n }) => { const r = await envoyer(a, n); if (r === "ok") envoyes++; if (r === "perdu") perdus.push(a.endpoint); }));
+    await Promise.all(envois.slice(i, i + 50).map(async ({ a, n }) => { const r = await envoyer(a, n); if (r === "ok") envoyes++; if (r === "perdu") perdus.add(a.endpoint); }));
   }
-  if (perdus.length) await sb.rpc("oublier_appareils", { p_jeton: corps.jeton, p_endpoints: perdus });
-  return Response.json({ envoyes, perdus: perdus.length });
+  if (perdus.size) await sb.rpc("oublier_appareils", { p_jeton: corps.jeton, p_endpoints: [...perdus] });
+  return Response.json({ envoyes, perdus: perdus.size });
 }

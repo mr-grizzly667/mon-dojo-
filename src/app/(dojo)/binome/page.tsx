@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { MotDuSensei } from "@/components/Kaze";
 import { Ceinture, nomCeinture } from "@/components/Ceinture";
 import { aujourdhui, dire, duree } from "@/domain/dates";
+import { lireCodeEquipe } from "@/domain/equipe/schema";
 import { defiSemaine, serieCommune } from "@/domain/progression/binome";
 import { calculerCeinture } from "@/domain/progression/ceintures";
 import { calculerEvolution } from "@/domain/progression/evolution";
@@ -30,7 +31,7 @@ function Personne({ nom, minutes, objectifs }: Colonne) {
 
 export default async function PageBinome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ profil, jour }, b, q] = await Promise.all([moi(), binome(), searchParams]);
-  const garde = (await cookies()).get("invitation")?.value;
+  const gardee = (await cookies()).get("invitation")?.value, garde = gardee && !lireCodeEquipe(gardee) ? gardee : undefined;
 
   if (!b) {
     const code = typeof q.code === "string" ? q.code : garde;

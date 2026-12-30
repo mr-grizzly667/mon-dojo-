@@ -27,11 +27,14 @@ export const schemaProjet = z.object({
   icone: z.enum(ICONES_PROJET as [string, ...string[]], "Choisis une icône."), priorite, statut: z.enum(cles(STATUTS_PROJET)).default("actif"), ...dates,
 }).refine(ordre, INVERSE);
 
-export const schemaTacheRapide = z.object({ titre: requis(200, "Écris ce qu'il faut faire."), priorite, echeance: jour });
+/** Champ absent : la base garde la personne actuelle, ou celle qui crée la tâche. */
+const responsable = z.preprocess((v) => (v === "" ? null : v), z.uuid("Choisis une personne de l'équipe.").nullable()).optional();
+
+export const schemaTacheRapide = z.object({ titre: requis(200, "Écris ce qu'il faut faire."), priorite, echeance: jour, responsable_id: responsable });
 
 export const schemaTache = z.object({
   titre: requis(200, "Écris ce qu'il faut faire."), description: texte(5000).default(""), priorite, statut: z.enum(cles(STATUTS_TACHE)), ...dates,
-  milestone_id: vide(z.uuid("Ce jalon n'existe plus.")), minutes_estimees: vide(minutes(1, "Compte au moins 1 minute.")), minutes_passees: minutes(0, "Indique un temps en minutes.").default(0),
+  milestone_id: vide(z.uuid("Ce jalon n'existe plus.")), minutes_estimees: vide(minutes(1, "Compte au moins 1 minute.")), minutes_passees: minutes(0, "Indique un temps en minutes.").default(0), responsable_id: responsable,
 }).refine(ordre, INVERSE);
 
 export const schemaSousTache = z.object({ titre: requis(200, "Écris la sous-tâche.") });

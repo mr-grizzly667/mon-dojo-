@@ -17,14 +17,14 @@ export function TachesDuJour({ taches, jour, titre }: { taches: TacheDuJour[]; j
   );
 }
 
-export function ResumeProjets({ t, fuseau }: { t: TableauProjets; fuseau: string }) {
+export function ResumeProjets({ t, fuseau, noms }: { t: TableauProjets; fuseau: string; noms: Record<string, string> }) {
   const chiffres: [string, number, boolean?][] = [["Projets actifs", t.actifs], ["Terminées cette semaine", t.terminees], ["En attente", t.attente], ["En retard", t.retard, t.retard > 0]];
   return (
     <section className="carte flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3"><h2>Mes projets</h2><Link className="font-semibold text-vent underline underline-offset-4" href="/projets">Tout voir</Link></div>
       <dl className="grid grid-cols-2 gap-3">{chiffres.map(([nom, n, alerte]) => (
         <div key={nom} className="flex flex-col-reverse rounded-2xl bg-teinte px-4 py-3"><dt className="text-sm">{nom}</dt><dd className={`text-2xl font-bold tabular-nums ${alerte ? "text-alerte" : ""}`}>{n}</dd></div>))}</dl>
-      {t.activites.length > 0 && <details><summary className="min-h-11 content-center font-semibold">Activité récente</summary><Activites liste={t.activites} fuseau={fuseau} /></details>}
+      {t.activites.length > 0 && <details><summary className="min-h-11 content-center font-semibold">Activité récente</summary><Activites liste={t.activites} fuseau={fuseau} noms={noms} /></details>}
     </section>
   );
 }

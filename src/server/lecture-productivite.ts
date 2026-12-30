@@ -5,6 +5,7 @@ import type { Element } from "@/domain/productivite/calendrier";
 import { calculerStatistiques, debutFenetre, type Fenetre } from "@/domain/productivite/statistiques";
 import { lundi } from "@/domain/progression/evolution";
 import { lu, objectifs, projets } from "./lecture";
+import { espaces } from "./lecture-equipes";
 import { moi } from "./supabase";
 import type { StatutProjet, StatutTache } from "@/domain/projet/schema";
 
@@ -14,21 +15,22 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export async function calendrier(de: Jour, a: Jour): Promise<Element[]> {
   const { sb, profil } = await moi();
   const entre = (table: string, colonnes: string, champ: string) => sb.from(table).select(colonnes).gte(champ, de).lte(champ, a);
-  const [ev, prevues, faites, taches, jalons, tousProjets, tousObjectifs] = await Promise.all([
-    entre("events", "id,titre,date,debut,fin,task_id", "date"),
+  const [ev, prevues, faites, taches, jalons, tousProjets, tousObjectifs, mesEspaces] = await Promise.all([
+    entre("events", "id,workspace_id,titre,date,debut,fin,task_id", "date"),
     entre("missions", "id,goal_id,titre,date,minutes", "date").eq("statut", "a_faire"),
     entre("missions", "id,goal_id,titre,faite_date,minutes", "faite_date").eq("statut", "faite"),
     entre("tasks", "id,project_id,titre,echeance,statut,minutes_estimees", "echeance").eq("responsable_id", profil.id),
     entre("milestones", "id,project_id,titre,date,atteint_le", "date"),
-    sb.from("projects").select("id,nom,icone,statut,echeance"), objectifs(),
+    sb.from("projects").select("id,nom,icone,statut,echeance"), objectifs(), espaces(),
   ]);
   type P = { id: string; nom: string; icone: string; statut: StatutProjet; echeance: string | null };
   const lp = lu<P[]>(tousProjets), p = new Map(lp.map((x) => [x.id, x])), o = new Map(tousObjectifs.map((x) => [x.id, x]));
   const nomme = (x?: { icone: string; nom: string }) => (x ? `${x.icone} ${x.nom}` : "");
+  const equipe = new Map(mesEspaces.filter((e) => !e.personnel).map((e) => [e.id, `Équipe ${e.nom}`]));
   const vide = { debut: null, fin: null, minutes: null, detail: "", fait: false, deplacable: false };
   type M = { id: string; goal_id: string; titre: string; date: string; faite_date: string; minutes: number };
   return [
-    ...lu<{ id: string; titre: string; date: string; debut: string | null; fin: string | null; task_id: string | null }[]>(ev).map((e): Element => ({ ...vide, type: "evenement", id: e.id, titre: e.titre, date: e.date, debut: e.debut, fin: e.fin, detail: e.task_id ? "Lié à une tâche" : "", href: `/calendrier/${e.id}`, deplacable: true })),
+    ...lu<{ id: string; workspace_id: string; titre: string; date: string; debut: string | null; fin: string | null; task_id: string | null }[]>(ev).map((e): Element => ({ ...vide, type: "evenement", id: e.id, titre: e.titre, date: e.date, debut: e.debut, fin: e.fin, detail: [equipe.get(e.workspace_id), e.task_id && "Lié à une tâche"].filter(Boolean).join(" · "), href: `/calendrier/${e.id}`, deplacable: true })),
     ...lu<M[]>(prevues).filter((m) => o.get(m.goal_id)?.statut === "actif").map((m): Element => ({ ...vide, type: "mission", id: m.id, titre: m.titre, date: m.date, minutes: m.minutes, detail: nomme(o.get(m.goal_id)), href: `/seance/${m.id}`, deplacable: true })),
     ...lu<M[]>(faites).map((m): Element => ({ ...vide, type: "mission", id: m.id, titre: m.titre, date: m.faite_date, minutes: m.minutes, detail: nomme(o.get(m.goal_id)), href: `/seance/${m.id}`, fait: true })),
     ...lu<{ id: string; project_id: string; titre: string; echeance: string; statut: StatutTache; minutes_estimees: number | null }[]>(taches).filter((t) => t.statut === "terminee" || p.get(t.project_id)?.statut === "actif")
@@ -42,7 +44,7 @@ export async function calendrier(de: Jour, a: Jour): Promise<Element[]> {
 export async function evenement(id: string) {
   if (!UUID.test(id)) return null;
   const { sb } = await moi();
-  const e = lu<{ id: string; workspace_id: string; task_id: string | null; titre: string; description: string; date: string; debut: string | null; fin: string | null } | null>(await sb.from("events").select("id,workspace_id,task_id,titre,description,date,debut,fin").eq("id", id).maybeSingle());
+  const e = lu<{ id: string; workspace_id: string; task_id: string | null; titre: string; description: string; date: string; debut: string | null; fin: string | null; rappel: number | null } | null>(await sb.from("events").select("id,workspace_id,task_id,titre,description,date,debut,fin,rappel").eq("id", id).maybeSingle());
   if (!e) return null;
   const role = lu<string | null>(await sb.rpc("role_dans", { p_espace: e.workspace_id }));
   return { ...e, modifiable: role !== null && role !== "lecteur" };

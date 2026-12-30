@@ -147,7 +147,7 @@ export async function ceintures() {
   return { niveau: new Map(l.map((c) => [c.goal_id, c.niveau])), aFeter: new Map(l.filter((c) => !c.fetee).map((c) => [c.goal_id, c.niveau])) };
 }
 
-export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye" | "projet_supprime"; cree_le: string };
+export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye" | "projet_supprime" | "projet_deplace" | "equipe_supprimee" | "membre_invite" | "membre_retire" | "role_change"; cree_le: string };
 /** Dernières opérations sensibles de la personne. */
 export async function journal() {
   const { sb, profil } = await moi();
@@ -177,15 +177,15 @@ export async function tache(id: string, projet: string) {
   if (!UUID.test(id) || !UUID.test(projet)) return null;
   const { sb } = await moi();
   const [t, sous, jalons, p] = await Promise.all([
-    sb.from("tasks").select("id,project_id,workspace_id,milestone_id,titre,description,priorite,statut,debut,echeance,minutes_estimees,minutes_passees,terminee_le").eq("id", id).eq("project_id", projet).maybeSingle(),
+    sb.from("tasks").select("id,project_id,workspace_id,milestone_id,titre,description,priorite,statut,debut,echeance,minutes_estimees,minutes_passees,terminee_le,responsable_id").eq("id", id).eq("project_id", projet).maybeSingle(),
     sb.from("subtasks").select("id,titre,faite").eq("task_id", id).order("cree_le").order("id"),
     sb.from("milestones").select("id,titre,date,atteint_le").eq("project_id", projet).order("date"),
     sb.from("projects").select("nom,icone,workspace_id").eq("id", projet).maybeSingle(),
   ]);
-  const ligne = lu<(Omit<Tache, "sous_total" | "sous_faites"> & { description: string; workspace_id: string }) | null>(t), parent = lu<{ nom: string; icone: string } | null>(p);
+  const ligne = lu<(Omit<Tache, "sous_total" | "sous_faites" | "commentaires"> & { description: string; workspace_id: string }) | null>(t), parent = lu<{ nom: string; icone: string } | null>(p);
   if (!ligne || !parent) return null;
   const role = lu<string | null>(await sb.rpc("role_dans", { p_espace: ligne.workspace_id }));
-  return { ...ligne, sous: lu<{ id: string; titre: string; faite: boolean }[]>(sous), jalons: lu<Jalon[]>(jalons), projet: parent, modifiable: role !== null && role !== "lecteur" };
+  return { ...ligne, sous: lu<{ id: string; titre: string; faite: boolean }[]>(sous), jalons: lu<Jalon[]>(jalons), projet: parent, role, modifiable: role !== null && role !== "lecteur" };
 }
 
 export async function tableauProjets() {

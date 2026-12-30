@@ -8,8 +8,12 @@ const heure = vide(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, "Cette he
 /** Accepte « 2,5 » comme « 2.5 ». */
 const nombre = (message: string) => z.preprocess((v) => (typeof v === "string" ? (v.trim() === "" ? NaN : Number(v.replace(",", ".").replace(/\s/g, ""))) : v), z.number(message).positive(message).max(1_000_000, "Ce nombre est trop grand."));
 
+/** Minutes avant l'événement. */
+export const RAPPELS = { "": "Aucun rappel", "0": "À l'heure prévue", "10": "10 minutes avant", "30": "30 minutes avant", "60": "1 heure avant", "1440": "La veille" };
+
 export const schemaEvenement = z.object({
   titre: requis(200, "Donne un titre à l'événement."), description: texte(2000).default(""), date: jour, debut: heure, fin: heure, task_id: vide(z.uuid("Cette tâche n'existe plus.")),
+  rappel: vide(z.enum(cles(RAPPELS).filter(Boolean) as [string, ...string[]], "Choisis un rappel de la liste.").transform(Number)),
 }).refine((e) => !e.debut === !e.fin, "Indique le début et la fin, ou aucune des deux.")
   .refine((e) => !e.debut || !e.fin || e.debut < e.fin, "La fin doit arriver après le début.");
 

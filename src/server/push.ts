@@ -3,7 +3,7 @@ import { createECDH } from "node:crypto";
 import * as webpush from "web-push";
 
 export type Appareil = { endpoint: string; p256dh: string; auth: string };
-export type Notification = { titre: string; texte: string; url: string };
+export type Notification = { titre: string; texte: string; url: string; sujet?: string };
 
 const HOTES = /^https:\/\/(fcm\.googleapis\.com|[a-z0-9-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
 

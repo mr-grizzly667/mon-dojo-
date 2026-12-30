@@ -1,7 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { EnvoyerLien } from "@/components/EnvoyerLien";
 import { Message } from "@/components/Message";
+import { Rafraichir } from "@/components/Rafraichir";
 import { ENCOURAGEMENTS } from "@/domain/motivation/encouragements";
 import { accepter, annulerInvitation, copierProgramme, debloquer, ecrire, encourager, inviter, marquerLu, partager, quitter, signaler } from "@/server/binome";
 import type { Retour } from "@/server/types";
@@ -19,21 +21,12 @@ const oublierInvitation = () => { document.cookie = "invitation=; max-age=0; pat
 
 export function Inviter({ invitation }: { invitation: { code: string; fin: string } | null }) {
   const { occupe, retour, lancer } = useAction();
-  const [info, setInfo] = useState("");
   if (!invitation) return <><Message retour={retour} /><button className="btn" disabled={occupe} onClick={() => lancer(inviter)}>Créer une invitation</button></>;
-  const lien = () => `${location.origin}/invitation/${invitation.code}`;
-  const copier = async () => { try { await navigator.clipboard.writeText(lien()); setInfo("Lien copié. Colle-le dans un message."); } catch { setInfo(`Copie ce lien : ${lien()}`); } };
-  const envoyer = async () => {
-    if (!navigator.share) return copier();
-    try { await navigator.share({ title: "Mon Dojo", text: "Rejoins-moi sur Mon Dojo pour avancer à deux !", url: lien() }); } catch (e) { if ((e as Error).name !== "AbortError") copier(); }
-  };
   return (
     <>
       <p>Ton code, valable jusqu'au {invitation.fin} :</p>
       <p className="rounded-2xl bg-teinte py-3 text-center text-2xl font-extrabold tracking-widest">{invitation.code.slice(0, 5)}-{invitation.code.slice(5)}</p>
-      <button className="btn" onClick={envoyer}>Envoyer le lien</button>
-      <button className="btn-bord" onClick={copier}>Copier le lien</button>
-      {info && <p role="status" className="wrap-anywhere">{info}</p>}
+      <EnvoyerLien chemin={`/invitation/${invitation.code}`} texte="Rejoins-moi sur Mon Dojo pour avancer à deux !" />
       <Message retour={retour} />
       <button className="btn-texte" disabled={occupe} onClick={() => lancer(annulerInvitation)}>Annuler cette invitation</button>
     </>
@@ -68,17 +61,10 @@ export function EntrerCode() {
   );
 }
 
-/** Rafraîchit la page toutes les 20 secondes, seulement quand elle est affichée. */
+/** Marque les messages comme lus et suit la conversation. */
 export function Actualiser({ dernier }: { dernier?: string }) {
-  const router = useRouter();
   useEffect(() => { marquerLu().catch(() => {}); }, [dernier]);
-  useEffect(() => {
-    const voir = () => { if (document.visibilityState === "visible" && navigator.onLine) router.refresh(); };
-    const t = setInterval(voir, 20_000);
-    document.addEventListener("visibilitychange", voir);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", voir); };
-  }, [router]);
-  return null;
+  return <Rafraichir />;
 }
 
 export function Discussion({ prenom }: { prenom: string }) {

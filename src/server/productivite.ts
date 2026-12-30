@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { estJour } from "@/domain/dates";
 import type { TypeElement } from "@/domain/productivite/calendrier";
 import { schemaCible, schemaConcentration, schemaEvenement, schemaSaisie } from "@/domain/productivite/schema";
-import { ABSENT, champs, ESPACE_MUET, espacePersonnel, finir, parent, uuid } from "./ecriture";
+import { ABSENT, champs, ESPACE_MUET, espaceChoisi, finir, parent, uuid } from "./ecriture";
 import { moi } from "./supabase";
 import type { Retour } from "./types";
 
@@ -16,7 +16,7 @@ export async function creerEvenement(_: Retour, f: FormData): Promise<Retour> {
   // Lié à une tâche, l'événement va dans l'espace de cette tâche.
   const t = r.data.task_id ? await parent("tasks", r.data.task_id) : null;
   if (r.data.task_id && !t) return { erreur: ABSENT };
-  const espace = t?.workspace_id ?? (await espacePersonnel());
+  const espace = t?.workspace_id ?? (await espaceChoisi(f));
   if (!espace) return { erreur: ESPACE_MUET };
   const fin = finir(await (await moi()).sb.from("events").insert({ ...r.data, workspace_id: espace }).select("id"));
   if (fin.erreur) return fin;

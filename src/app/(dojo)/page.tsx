@@ -8,6 +8,8 @@ import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dat
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
 import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine, tableauProjets } from "@/server/lecture";
 import { CEINTURES } from "@/domain/progression/ceintures";
+import { lireCodeEquipe } from "@/domain/equipe/schema";
+import { equipes, prenoms } from "@/server/lecture-equipes";
 import { calendrier, cibles } from "@/server/lecture-productivite";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
@@ -18,10 +20,11 @@ import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets, elements, mesCibles] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets(), calendrier(jour, jour), cibles()]);
-  const invite = (await cookies()).has("invitation");
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets, elements, mesCibles, mesEquipes, noms] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets(), calendrier(jour, jour), cibles(), equipes(), prenoms()]);
+  const garde = (await cookies()).get("invitation")?.value, invite = garde && (lireCodeEquipe(garde) ? "/equipes/rejoindre" : "/binome");
   const rendezVous = elements.filter((e) => e.type === "evenement");
-  if (!tous.length && !projets.projets && !rendezVous.length && !mesCibles.length) redirect("/demarrage");
+  if (!tous.length && !projets.projets && !mesEquipes.length && lireCodeEquipe(garde ?? "")) redirect("/equipes/rejoindre");
+  if (!tous.length && !projets.projets && !mesEquipes.length && !rendezVous.length && !mesCibles.length) redirect("/demarrage");
   const taches = projets.taches, nTaches = taches.length > 1 ? `${taches.length} tâches t'attendent` : "Une tâche t'attend";
 
   const rattrapages = (await Promise.all([...new Set(retard.map((m) => m.goal_id))].map(objectif))).filter((o) => o !== null).map((o) => {
@@ -57,7 +60,7 @@ export default async function Aujourdhui() {
       </header>
       <div className="flex min-w-0 flex-col gap-4">
         {tous.filter((o) => aFeter.has(o.id)).map((o) => <FeteCeinture key={o.id} id={o.id} objectif={o.nom} niveau={aFeter.get(o.id)!} lien />)}
-        {invite && <Link className="btn-bord" href="/binome">Voir l'invitation reçue</Link>}
+        {invite && <Link className="btn-bord" href={invite}>Voir l'invitation reçue</Link>}
         {courrier && <Link className="carte block border-vent" href="/binome"><span className="text-sm text-doux">{courrier.prenom} t'a écrit{courrier.nombre > 1 && ` ${courrier.nombre} messages`}</span><span className="block font-bold wrap-anywhere">« {courrier.dernier} »</span></Link>}
         {actifs.length > 0 && !aFaire.length && (jourEnCours ? cadran : <MotDuSensei>{mot}</MotDuSensei>)}
         {revue && !revue.note && revue.bilan.minutes > 0 && <Link className="btn-bord" href="/bilan">Voir mon bilan de la semaine</Link>}
@@ -85,7 +88,7 @@ export default async function Aujourdhui() {
         <div className="flex min-w-0 flex-col gap-4">
           {/* Tant qu'il reste une mission, la consigne passe avant l'avancement. */}
           {aFaire.length > 0 && cadran}
-          {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} />}
+          {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} noms={noms} />}
           {mesCibles.length > 0 && <ResumeCibles liste={mesCibles} />}
           {actifs.length > 0 && <><Semaine jours={jours} aujourdhui={jour} />
           <section className="carte"><h2>Mes ceintures</h2>

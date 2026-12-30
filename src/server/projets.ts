@@ -2,14 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { schemaJalon, schemaProjet, schemaSousTache, schemaTache, schemaTacheRapide, STATUTS_TACHE, type StatutTache } from "@/domain/projet/schema";
-import { ABSENT, champs, ESPACE_MUET, espacePersonnel, finir, parent, uuid } from "./ecriture";
+import { ABSENT, champs, ESPACE_MUET, espaceChoisi, finir, parent, uuid } from "./ecriture";
 import { moi } from "./supabase";
 import type { Retour } from "./types";
 
 export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
   const r = schemaProjet.safeParse(champs(f));
   if (!r.success) return { erreur: r.error.issues[0].message };
-  const espace = await espacePersonnel();
+  const espace = await espaceChoisi(f);
   if (!espace) return { erreur: ESPACE_MUET };
   const p = await (await moi()).sb.from("projects").insert({ ...r.data, workspace_id: espace }).select("id");
   const fin = finir(p);

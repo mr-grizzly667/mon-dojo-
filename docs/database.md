@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0011`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0012`.
 
 ## Espaces et rôles (0009)
 
@@ -8,12 +8,12 @@ Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0011`.
 - `workspace_members` : qui est dans quel espace, avec quel rôle.
 - `audit_logs` : opérations sensibles, sans contenu ni adresse IP. Les lignes de plus d'un an sont effacées.
 
-Ces tables sont en lecture seule pour l'app. Les invitations et changements de rôle arriveront en phase 5, par des fonctions contrôlées.
+Ces tables sont en lecture seule pour l'app. Les équipes, invitations et rôles changent par des fonctions contrôlées (voir 0012).
 
-| Rôle | Droits prévus |
+| Rôle | Droits |
 |---|---|
 | `proprietaire` | Tout, y compris supprimer l'espace |
-| `administrateur` | Gérer les membres et lire le journal |
+| `administrateur` | Inviter et gérer les membres et les lecteurs, effacer un commentaire, lire le journal |
 | `membre` | Créer et modifier le travail |
 | `lecteur` | Lire seulement |
 
@@ -34,9 +34,19 @@ Pour une nouvelle table liée à un espace : colonne `workspace_id`, RLS activé
 - `focus_sessions` : séances libres personnelles. Écriture par `noter_concentration` et `supprimer_concentration` seulement, car le temps s'ajoute aussi à la tâche. L'identifiant vient de l'appareil : un second envoi ne crée pas de doublon.
 - `activite_par_jour(de, a)` : seule source des statistiques et des cibles automatiques.
 
+## Collaboration (0012)
+
+- `workspace_invites` : un lien sert une fois, pendant 7 jours. Seul un propriétaire crée et voit un lien d'administrateur. Les liens d'une personne disparaissent quand elle perd le droit d'inviter.
+- `mes_equipes()` : seule source des prénoms des membres. Aucune autre donnée du profil ne sort.
+- `retirer_membre` : coupe l'accès, libère les tâches à finir et garde le travail. Une équipe garde toujours un propriétaire.
+- `task_comments` : l'auteur est rempli par la base. `@Prénom` prévient la personne.
+- `deplacer_projet` : change un projet d'espace avec tout son contenu. Les événements liés restent dans leur espace et perdent leur lien.
+- `notifications` : écrites par la base seulement, effacées après 60 jours, 200 au plus par personne pour l'activité d'équipe. `preparer_avis` ajoute les échéances, retards, rappels d'événements et le résumé du lundi, jamais deux fois grâce à `cle`.
+- `declencher_rappels` : appelée toutes les 5 minutes. Elle contient l'adresse du site.
+
 ## Limites
 
-100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. 5 000 événements par espace, 50 cibles par personne, 5 000 saisies par cible, 50 000 séances libres par personne. Elles sont vérifiées par la base.
+100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. 5 000 événements par espace, 50 cibles par personne, 5 000 saisies par cible, 50 000 séances libres par personne. 20 équipes par personne, 50 personnes et 20 invitations en attente par équipe, 500 commentaires par tâche. Elles sont vérifiées par la base.
 
 ## Limite connue
 

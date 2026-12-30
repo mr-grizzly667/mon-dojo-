@@ -11,6 +11,7 @@ export type Reponse = { data: unknown; error: { message: string; code?: string }
 /** La base ignore en silence une écriture interdite : zéro ligne touchée est donc une erreur. */
 export function bilan({ data, error }: Reponse): string | undefined {
   if (error?.message.includes("LIMITE_ATTEINTE")) return "Tu as atteint la limite. Supprime d'abord un ancien élément.";
+  if (error?.message.includes("RESPONSABLE_HORS_ESPACE")) return "Cette personne ne fait plus partie de l'équipe. Choisis quelqu'un d'autre.";
   if (error?.code === "42501" || error?.code === "23503") return ABSENT;
   if (error) return "Ce n'est pas enregistré. Vérifie ta connexion et réessaie.";
   return Array.isArray(data) && !data.length ? ABSENT : undefined;
@@ -23,7 +24,7 @@ export function finir(r: Reponse, ok = "Enregistré."): Retour {
 }
 export const champs = (f: FormData) => Object.fromEntries([...f].filter(([c]) => !c.startsWith("$")));
 
-/** L'espace vient toujours de l'élément parent, jamais de la page. */
+/** L'espace vient de l'élément parent quand il existe. */
 export async function parent(table: "projects" | "tasks", id: string) {
   if (!uuid.safeParse(id).success) return null;
   const { data } = await (await moi()).sb.from(table).select("id,workspace_id").eq("id", id).maybeSingle();
@@ -31,7 +32,9 @@ export async function parent(table: "projects" | "tasks", id: string) {
 }
 
 export const ESPACE_MUET = "Ton espace n'a pas répondu. Réessaie dans un instant.";
-export async function espacePersonnel() {
+/** L'endroit choisi dans la page. La base refuse un espace où la personne n'a pas le droit d'écrire. */
+export const espaceChoisi = async (f: FormData) => uuid.safeParse(f.get("espace")).data ?? (await espacePersonnel());
+async function espacePersonnel() {
   const { sb, profil } = await moi();
   const { data } = await sb.from("workspaces").select("id").eq("personnel_de", profil.id).maybeSingle();
   return (data as { id: string } | null)?.id ?? null;

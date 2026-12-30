@@ -65,7 +65,7 @@ Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'anci
 
 ## D. Tout refaire depuis zéro
 
-1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0011`.
+1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0012`.
 2. **GitHub** : crée un dépôt et envoie le code. Le fichier `.env.local` ne part jamais : c'est voulu.
 3. **Vercel** : **Add New > Project**, choisis le dépôt, puis ajoute ces variables.
 
@@ -77,7 +77,7 @@ Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'anci
 | `VAPID_PRIVATE_KEY` | `npm run cle-rappels`, puis le fichier `.env.local` |
 
 4. **Supabase > Authentication > URL Configuration** : mets l'adresse du site dans **Site URL**. Ajoute la même adresse suivie de `/**` dans **Redirect URLs**.
-5. **Rappels** : ouvre `supabase/planifier-rappels.sql`, remplace l'adresse du site par la tienne, puis exécute-le dans **SQL Editor**.
+5. **Rappels** : dans `0012_collaboration.sql`, vérifie l'adresse du site dans `declencher_rappels`. Puis exécute `supabase/planifier-rappels.sql` dans **SQL Editor**.
 
 N'utilise jamais la clé **secret** de Supabase : l'app n'en a pas besoin.
 

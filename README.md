@@ -22,7 +22,7 @@ Le mode démo n'envoie aucun e-mail. Il ne doit jamais être mis en ligne. `Ctrl
 ## 2. Utiliser le vrai Supabase
 
 1. Crée un projet sur https://supabase.com et garde le mot de passe de la base en lieu sûr.
-2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql`, `0005_progression.sql`, `0006_binome.sql`, `0007_rappels.sql`, `0008_compte.sql`, `0009_espaces.sql`, `0010_projets.sql` et `0011_productivite.sql`, dans cet ordre et une seule fois chacun. Pour une mise à jour, exécute seulement les nouveaux fichiers, **avant** de mettre le code en ligne.
+2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql`, `0005_progression.sql`, `0006_binome.sql`, `0007_rappels.sql`, `0008_compte.sql`, `0009_espaces.sql`, `0010_projets.sql`, `0011_productivite.sql` et `0012_collaboration.sql`, dans cet ordre et une seule fois chacun. Pour une mise à jour, exécute seulement les nouveaux fichiers, **avant** de mettre le code en ligne.
 3. Dans **Authentication > URL Configuration**, mets `http://localhost:3000` comme Site URL et ajoute `http://localhost:3000/**` aux Redirect URLs.
 4. Copie `.env.example` sous le nom `.env.local`. Remplis l'adresse du projet et la clé **publishable**. N'y mets jamais la clé secrète.
 5. Lance `npm run dev`.
@@ -94,7 +94,7 @@ Les signalements se lisent dans Supabase, table `reports`.
 
 1. Lance `npm run cle-rappels` : une clé privée est créée dans `.env.local`.
 2. Copie la valeur de `VAPID_PRIVATE_KEY` dans Vercel, réglage **Secret**, puis redéploie. Ne la change plus : tous les appareils perdraient leurs rappels.
-3. Dans Supabase, exécute `supabase/planifier-rappels.sql` après avoir vérifié l'adresse du site.
+3. Dans Supabase, exécute `supabase/planifier-rappels.sql` après avoir vérifié l'adresse du site dans `0012_collaboration.sql`.
 4. Dans l'app, ouvre Profil > Régler mes rappels, active l'appareil, puis touche « Envoyer un essai ».
 
 - Choisis une heure proche : le rappel arrive 5 minutes plus tard au plus.

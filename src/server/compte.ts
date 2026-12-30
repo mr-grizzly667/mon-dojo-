@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { lireCodeEquipe } from "@/domain/equipe/schema";
 import { lienRecent } from "@/domain/session";
 import { creerClient, moi } from "./supabase";
 import type { Retour } from "./types";
@@ -43,7 +44,7 @@ export async function inscrire(_: Retour, f: FormData): Promise<Retour> {
   });
   if (error) return { erreur: traduire(error.code) };
   if (!data.session) return { ok: "Presque fini ! Ouvre le lien que nous venons d'envoyer à ton adresse e-mail." };
-  redirect("/demarrage");
+  redirect(lireCodeEquipe((await cookies()).get("invitation")?.value ?? "") ? "/equipes/rejoindre" : "/demarrage");
 }
 
 export async function connecter(_: Retour, f: FormData): Promise<Retour> {
@@ -115,7 +116,7 @@ export async function supprimerCompte(mot: string, actuel: string): Promise<Reto
   const { data: fichiers } = await stock.list(profil.id);
   if (fichiers?.length) await stock.remove(fichiers.map((f) => `${profil.id}/${f.name}`));
   const { error } = await sb.rpc("supprimer_compte");
-  if (error?.message.includes("DERNIER_PROPRIETAIRE")) return { erreur: "Tu es la seule personne propriétaire d'une équipe. Donne d'abord ce rôle à quelqu'un d'autre." };
+  if (error?.message.includes("DERNIER_PROPRIETAIRE")) return { erreur: "Tu es la seule personne propriétaire d'une équipe. Dans Équipes, donne d'abord ce rôle à quelqu'un d'autre, ou supprime l'équipe." };
   if (error) return { erreur: "Ton compte n'a pas été supprimé. Réessaie dans un instant." };
   await sb.auth.signOut({ scope: "local" });
   return {};
