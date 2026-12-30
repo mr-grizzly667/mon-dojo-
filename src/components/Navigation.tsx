@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Évolution et Binôme s'ajouteront ici aux étapes d et e.
-const LIENS = [["/", "Aujourd'hui"], ["/objectifs", "Objectifs"], ["/profil", "Profil"]] as const;
+// Binôme s'ajoutera ici à l'étape e.
+const LIENS = [["/", "Aujourd'hui"], ["/objectifs", "Objectifs"], ["/evolution", "Évolution"], ["/profil", "Profil"]] as const;
 
 export function Navigation() {
   const chemin = usePathname();

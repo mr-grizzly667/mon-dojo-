@@ -1,6 +1,6 @@
 # Mon Dojo
 
-Étapes a, b et c : compte, démarrage, objectifs, missions du jour, import par texte collé, PDF, Word, Excel, CSV ou TXT (10 Mo maximum).
+Étapes a, b, c et d : compte, démarrage, objectifs, missions du jour, évolution, ceintures, import par texte collé, PDF, Word, Excel, CSV ou TXT (10 Mo maximum).
 
 ## 1. Essayer tout de suite, sans compte Supabase
 
@@ -20,7 +20,7 @@ Le mode démo n'envoie aucun e-mail. Il ne doit jamais être mis en ligne. `Ctrl
 ## 2. Utiliser le vrai Supabase
 
 1. Crée un projet sur https://supabase.com et garde le mot de passe de la base en lieu sûr.
-2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql` et `0004_fichiers.sql`, dans cet ordre et une seule fois chacun. Le dernier crée le stockage privé `programmes`.
+2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql` et `0005_progression.sql`, dans cet ordre et une seule fois chacun. Si les 4 premiers sont déjà en place, exécute seulement le cinquième, **avant** de mettre en ligne le code de l'étape d.
 3. Dans **Authentication > URL Configuration**, mets `http://localhost:3000` comme Site URL et ajoute `http://localhost:3000/**` aux Redirect URLs.
 4. Copie `.env.example` sous le nom `.env.local`. Remplis l'adresse du projet et la clé **publishable**. N'y mets jamais la clé secrète.
 5. Lance `npm run dev`.
@@ -67,10 +67,19 @@ Chapitre 3 : La TVA
 - Renomme une photo en `.pdf` et importe-la : l'app la refuse.
 - Laisse passer un jour : le lendemain, l'app propose de décaler ou de répartir le retard.
 
+### Évolution et ceintures
+
+- Termine les missions de la première étape sans valider son critère : aucune ceinture n'arrive.
+- Valide ensuite l'étape dans la page de l'objectif : Sensei Kaze fête ta ceinture.
+- Ouvre « Évolution » : série, avance ou retard, calendrier du mois et temps par semaine.
+- Laisse passer un jour prévu : le joker protège ta série une fois par semaine.
+- Dans la page de l'objectif, crée une carte à partager, avec ou sans le nom de l'objectif.
+
 ## 5. Où trouver quoi
 
 - `src/domain` : règles de calcul, sans base ni réseau
 - `src/domain/analyse` : lecture des programmes. `index.ts` est le seul point d'entrée, à remplacer pour ajouter une IA
+- `src/domain/progression` : série, joker, points, ceintures, avance ou retard
 - `src/server/fichiers` : contrôle et lecture des PDF, Word et Excel
 - `src/server` : accès aux données et actions
 - `src/app`, `src/components` : écrans

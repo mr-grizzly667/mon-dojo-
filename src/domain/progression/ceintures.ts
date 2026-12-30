@@ -1,0 +1,34 @@
+export const CEINTURES = [
+  { nom: "blanche", couleur: "#f4f1e6" }, { nom: "jaune", couleur: "#ffc61a" }, { nom: "orange", couleur: "#f28522" }, { nom: "verte", couleur: "#2f9e5b" },
+  { nom: "bleue", couleur: "#2f6fd6" }, { nom: "marron", couleur: "#7a4a2b" }, { nom: "noire", couleur: "#1b1b22" },
+] as const;
+
+/** Part des minutes d'une étape à terminer pour obtenir sa ceinture. */
+export const PART_MINIMUM = 0.6;
+
+type Etape = { id: string; titre: string; validee_le: string | null };
+type Mission = { step_id: string | null; minutes: number; statut: "a_faire" | "faite" };
+
+/** La dernière étape donne toujours la noire ; avec peu d'étapes, on saute des couleurs. */
+export const niveauEtape = (rang: number, total: number) => Math.round((rang * 6) / total);
+
+/**
+ * Une ceinture demande deux choses : le critère de l'étape validé et 60 % de ses minutes terminées.
+ * `acquis` : plus haute ceinture déjà obtenue. Elle ne se perd pas si le programme change.
+ */
+export function calculerCeinture(etapes: Etape[], missions: Mission[], acquis = 0) {
+  const lignes = etapes.map((e, i) => {
+    const siennes = missions.filter((m) => m.step_id === e.id), total = siennes.reduce((t, m) => t + m.minutes, 0);
+    const faites = siennes.reduce((t, m) => t + (m.statut === "faite" ? m.minutes : 0), 0);
+    const manque = Math.max(0, Math.ceil(total * PART_MINIMUM) - faites);
+    return { id: e.id, titre: e.titre, niveau: niveauEtape(i + 1, etapes.length), validee: !!e.validee_le, manque, gagnee: !!e.validee_le && !manque };
+  });
+  const calcule = Math.max(0, ...lignes.filter((l) => l.gagnee).map((l) => l.niveau)), niveau = Math.max(acquis, calcule);
+  return {
+    calcule, niveau, lignes,
+    // Plus de 6 étapes : la même couleur sert deux fois, la seconde fois avec une barrette.
+    barrettes: Math.max(0, lignes.filter((l) => l.gagnee && l.niveau === niveau).length - 1),
+    // La prochaine étape qui apporte une couleur ou une barrette.
+    prochaine: lignes.find((l) => !l.gagnee && l.niveau >= niveau) ?? null,
+  };
+}

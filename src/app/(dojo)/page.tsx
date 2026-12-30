@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FeteCeinture } from "@/components/FeteCeinture";
 import { MotDuSensei } from "@/components/Kaze";
 import { dire, duree, ecartJours } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
-import { missionsDuJour, objectif } from "@/server/lecture";
+import { ceintures, missionsDuJour, objectif } from "@/server/lecture";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { LigneMission, MoinsDeTemps, Rattrapage } from "./Missions";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const { tous, actifs, retard, aFaire, faites, prochaine, raison } = await missionsDuJour();
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison }, { aFeter }] = await Promise.all([missionsDuJour(), ceintures()]);
   if (!tous.length) redirect("/demarrage");
 
   const rattrapages = (await Promise.all([...new Set(retard.map((m) => m.goal_id))].map(objectif))).filter((o) => o !== null).map((o) => {
@@ -31,6 +32,7 @@ export default async function Aujourdhui() {
         <p className="text-doux first-letter:uppercase">{dire(jour)}</p>
         <h1>{titre}</h1>
       </header>
+      {tous.filter((o) => aFeter.has(o.id)).map((o) => <FeteCeinture key={o.id} id={o.id} objectif={o.nom} niveau={aFeter.get(o.id)!} lien />)}
       {actifs.length > 0 && <MotDuSensei>{motDuSensei(contexte, ecartJours("2026-01-01", jour), raison)}</MotDuSensei>}
       {rattrapages.map((r) => <Rattrapage key={r.id} {...r} />)}
       {(aFaire.length > 0 || faites.length > 0) && (

@@ -1,7 +1,8 @@
 import "server-only";
 import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
-import type { Etape, Mission, Modele, Objectif } from "./types";
+import type { Pause } from "@/domain/progression/evolution";
+import type { Ceinture, Etape, Mission, Modele, Objectif } from "./types";
 
 export const COL_OBJECTIF = "id,nom,icone,couleur,resultat,date_cible,suivi,unite,quantite_seance,statut,termine_le";
 export const COL_MISSION = "id,goal_id,step_id,date,position,titre,minutes,quantite,statut,faite_date,origine";
@@ -10,6 +11,16 @@ export const COL_MISSION = "id,goal_id,step_id,date,position,titre,minutes,quant
 export function lu<T>(r: { data: unknown; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message);
   return r.data as T;
+}
+
+/** Supabase renvoie 1 000 lignes au plus par lecture : un long programme se lit en plusieurs fois. */
+async function toutes<T>(lire: (de: number, a: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) {
+  const r: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const page = lu<T[]>(await lire(de, de + 999));
+    r.push(...page);
+    if (page.length < 1000) return r;
+  }
 }
 
 export async function objectifs() {
@@ -42,25 +53,44 @@ export async function missionsDuJour() {
   };
 }
 
+type Seance = { date: string; minutes: number; quantite: number | null };
+
 /** Objectif complet, ou null s'il n'existe pas (ou appartient à quelqu'un d'autre). */
 export async function objectif(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { sb } = await moi();
-  const [o, prive, horaire, etapes, missions, seances, programme] = await Promise.all([
+  const [o, prive, horaire, etapes, missions, seances, programme, ceintures] = await Promise.all([
     sb.from("goals").select(COL_OBJECTIF).eq("id", id).maybeSingle(),
     sb.from("goal_private").select("raison").eq("goal_id", id).maybeSingle(),
     sb.from("goal_schedule").select("jour,minutes").eq("goal_id", id).order("jour"),
     sb.from("steps").select("id,position,titre,critere,taches,validee_le").eq("goal_id", id).order("position"),
-    sb.from("missions").select(COL_MISSION).eq("goal_id", id).order("position"),
-    sb.from("sessions").select("minutes,quantite").eq("goal_id", id),
+    toutes<Mission>((de, a) => sb.from("missions").select(COL_MISSION).eq("goal_id", id).order("position").order("id").range(de, a)),
+    toutes<Seance>((de, a) => sb.from("sessions").select("date,minutes,quantite").eq("goal_id", id).order("id").range(de, a)),
     sb.from("imports").select("id,nom_fichier").eq("goal_id", id).maybeSingle(),
+    sb.from("belt_awards").select("niveau,obtenue_le,fetee").eq("goal_id", id).order("niveau"),
   ]);
   const base = lu<Objectif | null>(o);
   if (!base) return null;
   return {
     ...base, raison: lu<{ raison: string } | null>(prive)?.raison ?? "", horaire: lu<Horaire>(horaire),
-    etapes: lu<Etape[]>(etapes), missions: lu<Mission[]>(missions),
-    seances: lu<{ minutes: number; quantite: number | null }[]>(seances),
+    etapes: lu<Etape[]>(etapes), missions, seances, ceintures: lu<Ceinture[]>(ceintures),
     programme: lu<{ id: string; nom_fichier: string | null } | null>(programme),
   };
+}
+
+/** Ce qu'il faut en plus pour l'écran Évolution. */
+export async function historique(id: string) {
+  const { sb } = await moi();
+  const [manques, pauses] = await Promise.all([
+    toutes<{ date: string }>((de, a) => sb.from("missed_days").select("date").eq("goal_id", id).order("date").range(de, a)),
+    sb.from("goal_pauses").select("debut,fin").eq("goal_id", id).order("debut"),
+  ]);
+  return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses) };
+}
+
+/** Plus haute ceinture obtenue pour chaque objectif, et celles qui restent à fêter. */
+export async function ceintures() {
+  const { sb } = await moi();
+  const l = lu<(Ceinture & { goal_id: string })[]>(await sb.from("belt_awards").select("goal_id,niveau,obtenue_le,fetee").order("niveau"));
+  return { niveau: new Map(l.map((c) => [c.goal_id, c.niveau])), aFeter: new Map(l.filter((c) => !c.fetee).map((c) => [c.goal_id, c.niveau])) };
 }

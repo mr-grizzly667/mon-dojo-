@@ -13,6 +13,7 @@ import type { Horaire } from "@/domain/planification/horaire";
 import { lu, missionsDuJour, objectif, objectifs } from "./lecture";
 import { lireFichier } from "./fichiers";
 import { FichierRefuse, lireExtension, MAX_FICHIER } from "./fichiers/verifier";
+import { mettreAJourCeinture } from "./ceintures";
 import { calculerRattrapage } from "./rattrapage";
 import { moi } from "./supabase";
 import type { Retour, Statut } from "./types";
@@ -214,7 +215,29 @@ export async function changerStatut(id: string, statut: Statut): Promise<Retour>
 export async function validerEtape(id: string): Promise<Retour> {
   if (!uuid.safeParse(id).success) return { erreur: RATE };
   const { sb } = await moi();
+  const e = lu<{ goal_id: string } | null>(await sb.from("steps").select("goal_id").eq("id", id).maybeSingle());
+  const o = e && await objectif(e.goal_id);
+  if (!o) return { erreur: "Cette étape n'existe plus. Recharge la page." };
+  if (o.statut !== "actif") return { erreur: "Reprends d'abord cet objectif." };
+  if (o.etapes.find((x) => !x.validee_le)?.id !== id) return o.etapes.find((x) => x.id === id)?.validee_le ? {} : { erreur: "Valide d'abord l'étape précédente." };
   const { error } = await sb.from("steps").update({ validee_le: new Date().toISOString() }).eq("id", id).is("validee_le", null);
+  if (error) return { erreur: traduire(error) };
+  await mettreAJourCeinture(o.id);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+async function ceintureDeLaMission(id: string, annulation = false) {
+  const { sb } = await moi();
+  const { data } = await sb.from("missions").select("goal_id").eq("id", id).maybeSingle();
+  if (data) await mettreAJourCeinture(data.goal_id, annulation);
+}
+
+/** La fête est finie : la carte « Nouvelle ceinture » ne revient plus. */
+export async function rangerFete(goalId: string): Promise<Retour> {
+  if (!uuid.safeParse(goalId).success) return { erreur: RATE };
+  const { sb } = await moi();
+  const { error } = await sb.from("belt_awards").update({ fetee: true }).eq("goal_id", goalId);
   if (error) return { erreur: traduire(error) };
   revalidatePath("/", "layout");
   return {};
@@ -232,6 +255,7 @@ export async function terminerMission(donnees: z.infer<typeof schemaSeance>): Pr
   const { id, minutes, quantite, difficulte, note } = r.data;
   const { error } = await sb.rpc("terminer_mission", { p_mission: id, p_date: jour, p_minutes: minutes, p_quantite: quantite, p_difficulte: difficulte, p_note: note });
   if (error) return { erreur: traduire(error) };
+  await ceintureDeLaMission(id);
   revalidatePath("/", "layout");
   return {};
 }
@@ -241,6 +265,7 @@ export async function annulerMission(id: string): Promise<Retour> {
   const { sb } = await moi();
   const { error } = await sb.rpc("annuler_mission", { p_mission: id });
   if (error) return { erreur: traduire(error) };
+  await ceintureDeLaMission(id, true);
   revalidatePath("/", "layout");
   return {};
 }

@@ -15,4 +15,5 @@ export type Modele = {
   suivi: keyof typeof SUIVIS; unite: string | null; quantite_seance: number | null; heures_indicatives: number | null;
   premiere_mission: string; etapes: { titre: string; critere: string; taches: string[] }[];
 };
+export type Ceinture = { niveau: number; obtenue_le: string; fetee: boolean };
 export type Retour = { erreur?: string; ok?: string };

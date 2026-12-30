@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "demo": "node dev/demo.mjs",
+    "essai": "node dev/essai.mjs",
     "build": "next build",
     "start": "next start",
     "types": "tsc --noEmit",

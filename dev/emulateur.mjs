@@ -8,8 +8,9 @@ const id = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`Nom refu
 const hacher = (mdp, sel = randomBytes(16).toString("hex")) => `${sel}:${scryptSync(mdp, sel, 32).toString("hex")}`;
 const verifier = (mdp, h) => timingSafeEqual(Buffer.from(hacher(mdp, h.split(":")[0])), Buffer.from(h));
 
-export async function demarrerEmulateur({ dossier, port }) {
+export async function demarrerEmulateur({ dossier, port, preparer }) {
   const db = await ouvrirBase(dossier);
+  await preparer?.(db, hacher);
   const secret = randomBytes(32);
   const signer = (s) => createHmac("sha256", secret).update(s).digest("base64url");
   const jeton = (sub, sec, usage = "authenticated") => {
@@ -87,8 +88,8 @@ export async function demarrerEmulateur({ dossier, port }) {
       if (req.method === "DELETE") { await tx.query(`delete from ${table}${ou}`, v); return { statut: 204 }; }
       if (req.method !== "GET") throw new Error("Opération absente de la démo");
       const tri = (url.searchParams.get("order") ?? "").split(",").filter(Boolean).map((o) => { const [c, s] = o.split("."); return `${id(c)} ${s === "desc" ? "desc" : "asc"}`; });
-      const lim = Number(url.searchParams.get("limit"));
-      const { rows } = await tx.query(`select coalesce(json_agg(t), '[]') r from (select ${cols} from ${table}${ou}${tri.length ? ` order by ${tri}` : ""}${lim ? ` limit ${lim}` : ""}) t`, v);
+      const lim = Math.min(Number(url.searchParams.get("limit")) || 1000, 1000), saut = Number(url.searchParams.get("offset")) || 0; // 1 000 lignes au plus, comme Supabase
+      const { rows } = await tx.query(`select coalesce(json_agg(t), '[]') r from (select ${cols} from ${table}${ou}${tri.length ? ` order by ${tri}` : ""} limit ${lim} offset ${saut}) t`, v);
       const r = rows[0].r;
       if (req.headers.accept?.includes("pgrst.object")) return r.length === 1 ? { corps: r[0] } : { statut: 406, corps: { code: "PGRST116", message: "Une ligne attendue", details: `The result contains ${r.length} rows` } };
       return { corps: r };

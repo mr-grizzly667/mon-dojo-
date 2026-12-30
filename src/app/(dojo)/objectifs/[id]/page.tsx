@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CarteAPartager } from "@/components/CarteAPartager";
+import { Ceinture, nomCeinture, Prochaine } from "@/components/Ceinture";
+import { FeteCeinture } from "@/components/FeteCeinture";
 import { Kaze } from "@/components/Kaze";
 import { dire, duree, NOMS_JOURS } from "@/domain/dates";
 import { COULEURS } from "@/domain/objectif/schema";
+import { calculerCeinture } from "@/domain/progression/ceintures";
 import { objectif } from "@/server/lecture";
 import { BoutonsStatut, ProgrammeOrigine, ValiderEtape } from "./Actions";
 
@@ -16,6 +20,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   const pct = prevu ? Math.floor((faites.reduce((t, m) => t + m.minutes, 0) / prevu) * 100) : 0;
   const temps = o.seances.reduce((t, s) => t + s.minutes, 0);
   const quantite = o.seances.reduce((t, s) => t + (s.quantite ?? 0), 0);
+  const ceinture = calculerCeinture(o.etapes, o.missions, o.ceintures.at(-1)?.niveau), aFeter = o.ceintures.filter((c) => !c.fetee).at(-1);
   const suite = o.missions.filter((m) => m.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date) || a.position - b.position).slice(0, 5);
 
   return (
@@ -25,6 +30,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
         <div><h1>{o.nom}</h1><p className="text-doux">{o.date_cible ? `Pour le ${dire(o.date_cible, true)}` : "Sans date"}</p></div>
       </header>
 
+      {aFeter && <FeteCeinture id={o.id} objectif={o.nom} niveau={aFeter.niveau} />}
       {o.statut === "atteint" && (
         <section className="carte arrive flex flex-col items-center gap-3 bg-teinte text-center">
           <Kaze className="size-28" /><h2>Objectif atteint !</h2>
@@ -36,12 +42,13 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       {o.statut === "abandonne" && <p className="rounded-xl bg-teinte px-4 py-3">Tu as arrêté cet objectif. Tout ce que tu as appris reste à toi.</p>}
 
       <section className="carte">
-        <h2>{pct} % du programme</h2>
-        <div role="progressbar" aria-label="Avancement" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="my-3 h-4 overflow-hidden rounded bg-trait">
-          <div className="h-full" style={{ width: `${pct}%`, background: COULEURS[o.couleur] }} />
-        </div>
-        <p className="text-doux">Missions faites : {faites.length} sur {o.missions.length} · {duree(temps)}{quantite > 0 && ` · ${quantite} ${o.unite ?? ""}`}</p>
+        <h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
+        <Ceinture niveau={ceinture.niveau} barrettes={ceinture.barrettes} pct={pct} />
+        <Prochaine etat={ceinture} />
+        <p className="mt-2 text-doux">{pct} % du programme · Missions faites : {faites.length} sur {o.missions.length} · {duree(temps)}{quantite > 0 && ` · ${quantite} ${o.unite ?? ""}`}</p>
+        <Link className="btn-texte -ml-3" href={`/evolution?objectif=${o.id}`}>Voir mon évolution</Link>
       </section>
+      {(ceinture.niveau > 0 || o.statut === "atteint") && <CarteAPartager nom={o.nom} niveau={ceinture.niveau} atteint={o.statut === "atteint"} lignes={[`${duree(temps)} de travail`, `Missions terminées : ${faites.length}`]} />}
 
       <section className="carte flex flex-col gap-3">
         <div><h3>Pourquoi c'est important</h3><p>« {o.raison} »</p></div>
