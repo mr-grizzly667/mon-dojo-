@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --fond: #eef1f7; --carte: #ffffff; --encre: #141d35; --doux: #55607c; --trait: #d3daea;
+  --indigo: #2b3f94; --sur: #ffffff; --teinte: #e1e7f8; --alerte: #a3273a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    color-scheme: dark;
+    --fond: #0f1527; --carte: #1a233c; --encre: #eef2ff; --doux: #a9b4d2; --trait: #33405f;
+    --indigo: #a9baff; --sur: #101a3c; --teinte: #27335a; --alerte: #ffa3af;
+  }
+}
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+  --fond: #0f1527; --carte: #1a233c; --encre: #eef2ff; --doux: #a9b4d2; --trait: #33405f;
+  --indigo: #a9baff; --sur: #101a3c; --teinte: #27335a; --alerte: #ffa3af;
+}
+
+@theme inline {
+  --color-fond: var(--fond); --color-carte: var(--carte); --color-encre: var(--encre); --color-doux: var(--doux);
+  --color-trait: var(--trait); --color-indigo: var(--indigo); --color-sur: var(--sur); --color-teinte: var(--teinte);
+  --color-alerte: var(--alerte); --color-soleil: #ffc61a;
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-fond text-encre font-sans antialiased; }
+  h1 { @apply text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance; }
+  h2 { @apply text-lg font-bold; }
+  h3 { @apply font-bold; }
+  :focus-visible { outline: 3px solid var(--color-soleil); outline-offset: 2px; }
+  button, summary { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; opacity: .55; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo px-5 py-2 text-center font-bold text-sur transition-transform active:scale-[.98]; }
+  .btn-bord { @apply inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-indigo px-5 py-2 text-center font-bold text-indigo transition-transform active:scale-[.98]; }
+  .btn-texte { @apply inline-flex min-h-12 items-center justify-center px-3 font-semibold text-indigo underline underline-offset-4; }
+  .carte { @apply rounded-2xl border border-trait bg-carte p-4; }
+  .champ { @apply block min-h-12 w-full rounded-xl border border-doux bg-carte px-4 py-3 text-base text-encre; }
+  .etiquette { @apply mb-1.5 block font-semibold; }
+  .choix { @apply flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-doux bg-carte px-3 py-2 text-center has-checked:border-indigo has-checked:bg-indigo has-checked:font-bold has-checked:text-sur has-focus-visible:outline-3 has-focus-visible:outline-soleil; }
+}
+
+@keyframes arrive { from { transform: translateY(8px) scale(.97); } }
+.arrive { animation: arrive .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

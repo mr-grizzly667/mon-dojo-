@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { ChoixFuseau } from "@/components/ChoixFuseau";
+import { Champ, Formulaire } from "@/components/Formulaire";
+import { deconnecter, enregistrerProfil } from "@/server/compte";
+import { moi } from "@/server/supabase";
+
+export const metadata: Metadata = { title: "Profil" };
+
+export default async function Profil() {
+  const { profil } = await moi();
+  return (
+    <>
+      <h1>Profil</h1>
+      <Formulaire action={enregistrerProfil} bouton="Enregistrer">
+        <Champ nom="prenom" label="Prénom ou surnom" defaultValue={profil.prenom} maxLength={40} required />
+        <ChoixFuseau valeur={profil.fuseau} />
+        <fieldset><legend className="etiquette">Apparence</legend>
+          <div className="grid grid-cols-3 gap-2">{[["auto", "Comme le téléphone"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([v, n]) =>
+            <label key={v} className="choix"><input type="radio" name="theme" value={v} className="sr-only" defaultChecked={profil.theme === v} />{n}</label>)}</div>
+        </fieldset>
+      </Formulaire>
+      <form action={deconnecter}><button className="btn-bord w-full">Me déconnecter</button></form>
+    </>
+  );
+}
