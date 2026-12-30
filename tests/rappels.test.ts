@@ -101,6 +101,11 @@ describe("envoi", () => {
     const { clePublique, envoyer } = await import("@/server/push"), n = { titre: "SECRET-TITRE", texte: "t", url: "/" };
     vi.stubEnv("VAPID_PRIVATE_KEY", ""); expect(clePublique()).toBeNull(); expect(await envoyer(appareil, n)).toBe("echec");
     vi.stubEnv("VAPID_PRIVATE_KEY", cles.privateKey); expect(clePublique()).toBe(cles.publicKey);
+    const { etatCle } = await import("@/server/push");
+    for (const v of [`VAPID_PRIVATE_KEY=${cles.privateKey}`, ` "${cles.privateKey}"\n`]) { vi.stubEnv("VAPID_PRIVATE_KEY", v); expect(clePublique()).toBe(cles.publicKey); }
+    vi.stubEnv("VAPID_PRIVATE_KEY", "n'importe quoi"); expect(clePublique()).toBeNull(); expect(etatCle()).toBe("clé invalide");
+    vi.stubEnv("VAPID_PRIVATE_KEY", ""); expect(etatCle()).toBe("clé absente");
+    vi.stubEnv("VAPID_PRIVATE_KEY", ` "${cles.privateKey}"\n`);
     const f = vi.fn(async (_u: string, _o: any) => new Response(null, { status: 201 })); vi.stubGlobal("fetch", f);
     expect(await envoyer(appareil, n)).toBe("ok");
     const o = f.mock.calls[0][1]; expect(o.headers.Authorization).toContain(cles.publicKey); expect(Buffer.from(o.body).toString("latin1")).not.toContain("SECRET");

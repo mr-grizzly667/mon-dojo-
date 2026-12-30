@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { composerRappel } from "@/domain/motivation/rappel";
-import { clePublique, envoyer, type Appareil } from "@/server/push";
+import { envoyer, etatCle, type Appareil } from "@/server/push";
 
 export const maxDuration = 30;
 
@@ -11,7 +11,8 @@ export async function POST(req: Request) {
   const corps = await req.json().catch(() => null) as { jeton?: unknown } | null;
   if (typeof corps?.jeton !== "string" || !/^[0-9a-f-]{72}$/.test(corps.jeton)) return Response.json({ erreur: "refusé" }, { status: 403 });
   // Sans clé, on ne prend pas les rappels : ils partiront quand elle sera en place.
-  if (!clePublique()) return Response.json({ erreur: "clé absente" }, { status: 503 });
+  const cle = etatCle();
+  if (cle !== "ok") return Response.json({ erreur: cle }, { status: 503 });
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await sb.rpc("prendre_rappels", { p_jeton: corps.jeton });
   if (error || !data) return Response.json({ erreur: "refusé" }, { status: error ? 502 : 403 });
