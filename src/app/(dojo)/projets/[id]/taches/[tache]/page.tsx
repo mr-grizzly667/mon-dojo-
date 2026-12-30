@@ -18,6 +18,7 @@ export default async function Tache({ params }: { params: Promise<{ id: string; 
     <>
       <Link className="btn-texte self-start px-0 text-left" href={`/projets/${id}`}>{t.projet.icone} {t.projet.nom}</Link>
       <header><h1 className="wrap-anywhere">{t.titre}</h1>{t.terminee_le && <p className="text-doux">Terminée le {dire(t.terminee_le, true)}</p>}</header>
+      {t.modifiable && t.statut !== "terminee" && <Link className="btn-bord" href={`/concentration?tache=${t.id}`}>Me concentrer sur cette tâche</Link>}
       <section className="carte flex flex-col gap-3"><h2>Sous-tâches</h2>
         {t.sous.length ? <SousTaches liste={t.sous} modifiable={t.modifiable} /> : <p className="text-doux">Découpe une grosse tâche en petits morceaux. Le projet avance à chaque case cochée.</p>}
         {t.modifiable && <Ajout action={creerSousTache.bind(null, t.id)} bouton="Ajouter la sous-tâche"><div><label className="sr-only" htmlFor="sous">Nouvelle sous-tâche</label><input id="sous" name="titre" className="champ" placeholder="Nouvelle sous-tâche" maxLength={200} required /></div></Ajout>}

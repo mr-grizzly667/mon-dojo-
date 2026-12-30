@@ -8,17 +8,20 @@ import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dat
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
 import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine, tableauProjets } from "@/server/lecture";
 import { CEINTURES } from "@/domain/progression/ceintures";
+import { calendrier, cibles } from "@/server/lecture-productivite";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { MissionsDuJour, MoinsDeTemps, Rattrapage } from "./Missions";
+import { ResumeCibles, RendezVous } from "./Productivite";
 import { ResumeProjets, TachesDuJour } from "./Projets";
 import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets()]);
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets, elements, mesCibles] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets(), calendrier(jour, jour), cibles()]);
   const invite = (await cookies()).has("invitation");
-  if (!tous.length && !projets.projets) redirect("/demarrage");
+  const rendezVous = elements.filter((e) => e.type === "evenement");
+  if (!tous.length && !projets.projets && !rendezVous.length && !mesCibles.length) redirect("/demarrage");
   const taches = projets.taches, nTaches = taches.length > 1 ? `${taches.length} tâches t'attendent` : "Une tâche t'attend";
 
   const rattrapages = (await Promise.all([...new Set(retard.map((m) => m.goal_id))].map(objectif))).filter((o) => o !== null).map((o) => {
@@ -63,6 +66,7 @@ export default async function Aujourdhui() {
         {aFaire.length > 0 && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
         {/* La mission reste la première chose à faire ; les tâches de projet suivent. */}
         {taches.length > 0 && <TachesDuJour taches={taches} jour={jour} titre={aFaire.length ? "Tes tâches de projet" : "À faire maintenant"} />}
+        {rendezVous.length > 0 && <RendezVous liste={rendezVous} />}
         {/* La mission du jour passe avant le rattrapage, sauf après une longue absence. */}
         {rattrapages.filter((r) => !r.absence).map((r) => <Rattrapage key={r.id} {...r} discret={aFaire.length > 0} />)}
         {!aFaire.length && prochaine && (
@@ -77,11 +81,12 @@ export default async function Aujourdhui() {
           <section className="carte flex flex-col gap-3"><h2>Toutes tes missions sont faites</h2><p>Valide tes étapes, ou choisis une nouvelle date pour continuer.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></section>
         )}
       </div>
-      {(actifs.length > 0 || projets.projets > 0) && (
+      {(actifs.length > 0 || projets.projets > 0 || mesCibles.length > 0) && (
         <div className="flex min-w-0 flex-col gap-4">
           {/* Tant qu'il reste une mission, la consigne passe avant l'avancement. */}
           {aFaire.length > 0 && cadran}
           {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} />}
+          {mesCibles.length > 0 && <ResumeCibles liste={mesCibles} />}
           {actifs.length > 0 && <><Semaine jours={jours} aujourdhui={jour} />
           <section className="carte"><h2>Mes ceintures</h2>
             <ul className="divide-y divide-trait">{actifs.map((o) => {

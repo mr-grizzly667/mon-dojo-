@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0010`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0011`.
 
 ## Espaces et rôles (0009)
 
@@ -27,9 +27,16 @@ Pour une nouvelle table liée à un espace : colonne `workspace_id`, RLS activé
 - **Date de fin d'une tâche** : remplie par la base, jamais par l'app.
 - **Suppression d'un projet** : par la personne qui l'a créé, un administrateur ou un propriétaire de l'espace. Elle est notée dans le journal.
 
+## Productivité (0011)
+
+- `events` : événements d'un espace, avec ou sans heures, reliés au besoin à une tâche du même espace.
+- `targets` et `target_entries` : cibles chiffrées personnelles, par jour, semaine, mois, trimestre ou année. Une cible `manuel` additionne ses saisies ; les autres se calculent depuis l'activité réelle. Le temps se garde en minutes.
+- `focus_sessions` : séances libres personnelles. Écriture par `noter_concentration` et `supprimer_concentration` seulement, car le temps s'ajoute aussi à la tâche. L'identifiant vient de l'appareil : un second envoi ne crée pas de doublon.
+- `activite_par_jour(de, a)` : seule source des statistiques et des cibles automatiques.
+
 ## Limites
 
-100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. Elles sont vérifiées par la base.
+100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. 5 000 événements par espace, 50 cibles par personne, 5 000 saisies par cible, 50 000 séances libres par personne. Elles sont vérifiées par la base.
 
 ## Limite connue
 

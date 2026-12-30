@@ -131,6 +131,12 @@ export function SousTaches({ liste, modifiable }: { liste: { id: string; titre: 
   );
 }
 
+/** Retire une petite ligne d'un seul geste. */
+export function Retirer({ nom, action }: { nom: string; action: () => Promise<Retour> }) {
+  const { occupe, erreur, faire } = useAction();
+  return <><button className="grid size-11 shrink-0 place-items-center text-xl text-doux" disabled={occupe} aria-label={`Supprimer : ${nom}`} onClick={() => faire(action)}>×</button>{erreur && <span role="alert" className="text-sm font-semibold text-alerte">{erreur}</span>}</>;
+}
+
 /** Deux gestes pour supprimer : le bouton, puis la confirmation. */
 export function Confirmer({ bouton, question, action }: { bouton: string; question: string; action: () => Promise<Retour> }) {
   const [ouvert, setOuvert] = useState(false), [occupe, demarrer] = useTransition(), [erreur, setErreur] = useState<string>();

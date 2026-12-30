@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Champ } from "@/components/Formulaire";
+import { Onglets } from "@/components/Onglets";
 import { duree } from "@/domain/dates";
 import { PRIORITES, STATUTS_PROJET } from "@/domain/projet/schema";
 import { vueProjet } from "@/server/lecture";
@@ -45,9 +46,7 @@ export default async function Detail({ params, searchParams }: Params) {
         {modifiable && <Link className="btn-texte self-start px-0" href={`/projets/${p.id}/modifier`}>Modifier le projet</Link>}
       </header>
 
-      <nav aria-label="Vues du projet"><ul className="verre grid grid-cols-4 rounded-full p-1">{Object.entries(VUES).map(([c, n]) => (
-        <li key={c}><Link href={`/projets/${p.id}${c === "taches" ? "" : `?vue=${c}`}`} scroll={false} aria-current={vue === c ? "page" : undefined}
-          className={`flex min-h-11 items-center justify-center rounded-full text-sm ${vue === c ? "bg-vent font-bold text-sur" : "font-semibold text-doux"}`}>{n}</Link></li>))}</ul></nav>
+      <Onglets nom="Vues du projet" garderPlace liens={Object.entries(VUES).map(([c, n]) => ({ href: `/projets/${p.id}${c === "taches" ? "" : `?vue=${c}`}`, nom: n, actif: vue === c }))} />
 
       {vue === "taches" && <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4">

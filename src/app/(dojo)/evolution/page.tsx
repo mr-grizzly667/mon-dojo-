@@ -6,6 +6,7 @@ import { calculerCeinture } from "@/domain/progression/ceintures";
 import { BONUS_SERIE, calculerEvolution, joursDuMois, moisVoisin, type EtatJour } from "@/domain/progression/evolution";
 import { historique, objectif, objectifs } from "@/server/lecture";
 import { moi } from "@/server/supabase";
+import { OngletsEvolution } from "./Onglets";
 
 export const metadata: Metadata = { title: "Évolution" };
 
@@ -22,7 +23,7 @@ const court = (j: string) => `${Number(j.slice(8))}/${Number(j.slice(5, 7))}`;
 
 export default async function Evolution({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ jour }, tous, q] = await Promise.all([moi(), objectifs(), searchParams]);
-  if (!tous.length) return <><h1>Évolution</h1><p>Crée ton premier objectif : tes progrès s'afficheront ici.</p><Link className="btn" href="/demarrage">Créer mon objectif</Link></>;
+  if (!tous.length) return <><h1>Évolution</h1><OngletsEvolution ici="objectif" /><p>Crée ton premier objectif : tes progrès s'afficheront ici.</p><Link className="btn" href="/demarrage">Créer mon objectif</Link></>;
   const base = tous.find((o) => o.id === q.objectif) ?? tous.find((o) => o.statut === "actif") ?? tous[0];
   const [o, h] = await Promise.all([objectif(base.id), historique(base.id)]);
   if (!o) return <><h1>Évolution</h1><p>Cet objectif n'existe plus.</p></>;
@@ -40,6 +41,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      <OngletsEvolution ici="objectif" />
       <header><p className="text-doux">{o.icone} {o.nom}</p><h1>{titre}</h1></header>
       {tous.length > 1 && (
         <nav aria-label="Choisir un objectif"><ul className="flex flex-wrap gap-2">{tous.map((x) => (

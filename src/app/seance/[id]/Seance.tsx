@@ -1,27 +1,21 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Anneau } from "@/components/Anneau";
 import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
+import { afficherTemps, useChrono } from "@/components/useChrono";
 import { duree } from "@/domain/dates";
 import { guider, tempsEnCours } from "@/domain/motivation/guide";
 import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 import { Bravo } from "../Bravo";
-import { eveiller, preparerGong, sonner } from "../gong";
 
 const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficile"];
 
-/** On garde des heures, pas un compteur : le temps reste juste même si le téléphone se met en veille. */
-type Chrono = { cumul: number; depart: number | null };
-
 export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
-  const cle = `minuteur-${m.id}`;
+  const cible = m.minutes * 60, { s, ecoule, enMarche, son, basculer, arreter, effacer, changerSon } = useChrono(`minuteur-${m.id}`, cible);
   const [bravo, setBravo] = useState<{ attente: boolean; faites: number; suivantes: typeof suivantes }>();
-  const [son, setSon] = useState(true), avant = useRef<number | null>(null);
   const attente = useAttente().find((x) => x.id === m.id);
-  const [chrono, setChrono] = useState<Chrono>({ cumul: 0, depart: null });
-  const [maintenant, setMaintenant] = useState(0);
   const [fin, setFin] = useState(false);
   const [minutes, setMinutes] = useState(m.minutes);
   const [quantite, setQuantite] = useState(m.quantite);
@@ -29,27 +23,6 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
   const [note, setNote] = useState(noteInitiale);
   const [erreur, setErreur] = useState<string>();
   const [occupe, demarrer] = useTransition();
-
-  useEffect(() => { try { const s = localStorage.getItem(cle); if (s) setChrono(JSON.parse(s)); } catch {} setMaintenant(Date.now()); }, [cle]);
-  useEffect(() => {
-    if (!chrono.depart) return;
-    const t = setInterval(() => setMaintenant(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [chrono.depart]);
-
-  const regler = (c: Chrono) => { setChrono(c); setMaintenant(Date.now()); try { localStorage.setItem(cle, JSON.stringify(c)); } catch {} };
-  const ecoule = chrono.cumul + (chrono.depart ? Math.max(0, maintenant - chrono.depart) : 0);
-  const s = Math.floor(ecoule / 1000);
-
-  const cible = m.minutes * 60;
-  useEffect(() => { try { setSon(localStorage.getItem("gong") !== "non"); } catch {} }, []);
-  // L'écran reste allumé pendant l'effort.
-  useEffect(() => (chrono.depart ? eveiller() : undefined), [chrono.depart]);
-  // Un seul gong, au moment où le temps prévu est atteint.
-  useEffect(() => {
-    if (chrono.depart && avant.current !== null && avant.current < cible && s >= cible) sonner(son);
-    avant.current = chrono.depart ? s : null;
-  }, [s, chrono.depart, cible, son]);
 
   if (bravo) return <Bravo points={m.minutes} {...bravo} />;
 
@@ -65,14 +38,14 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
   );
 
   function terminer() {
-    regler({ cumul: ecoule, depart: null });
+    arreter();
     if (ecoule >= 60_000) setMinutes(Math.min(1440, Math.round(ecoule / 60_000)));
     setFin(true);
   }
   const enregistrer = () => demarrer(async () => {
     const r = await terminerOuGarder({ id: m.id, minutes, quantite: m.quantite ? quantite : null, difficulte, note });
     if (r.erreur) return setErreur(r.erreur);
-    try { localStorage.removeItem(cle); } catch {}
+    effacer();
     setBravo({ attente: !!r.attente, faites, suivantes });
   });
 
@@ -95,21 +68,21 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
-        <Anneau part={s / cible} graduations className={`w-full max-w-60 ${chrono.depart ? "" : "opacity-95"}`}>
-        <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</p>
+        <Anneau part={s / cible} graduations className={`w-full max-w-60 ${enMarche ? "" : "opacity-95"}`}>
+        <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{afficherTemps(s)}</p>
         <p className="text-doux">{s / 60 >= m.minutes ? "Temps atteint !" : `sur ${duree(m.minutes)}`}</p></Anneau>
-        <p className="text-center text-doux">{s >= cible ? "Tu peux terminer, ou continuer si l'élan est là." : chrono.depart ? "Une seule chose à la fois. L'écran reste allumé." : s ? "En pause. Respire, puis reprends." : "Voici comment t'y prendre."}</p>
+        <p className="text-center text-doux">{s >= cible ? "Tu peux terminer, ou continuer si l'élan est là." : enMarche ? "Une seule chose à la fois. L'écran reste allumé." : s ? "En pause. Respire, puis reprends." : "Voici comment t'y prendre."}</p>
         <ol className="carte flex w-full flex-col gap-1 p-3" aria-label="Déroulé de la séance">{temps.map((t, i) => {
           const actif = i === ici && s > 0 && s < cible, passe = s >= cible || i < ici;
           return <li key={i} aria-current={actif ? "step" : undefined} className={`flex items-baseline gap-3 rounded-2xl px-3 py-1.5 ${actif ? "bg-teinte font-bold" : passe ? "text-doux" : ""}`}>
             <span className="w-14 shrink-0 text-sm font-bold whitespace-nowrap">{passe ? <>✓<span className="sr-only"> passé</span></> : duree(t.minutes)}</span><span>{t.texte}</span></li>;
         })}</ol>
-        <button className="btn-texte" aria-pressed={son} onClick={() => { const v = !son; setSon(v); try { localStorage.setItem("gong", v ? "oui" : "non"); } catch {} }}>Gong à la fin : {son ? "oui" : "non"}</button>
+        <button className="btn-texte" aria-pressed={son} onClick={changerSon}>Gong à la fin : {son ? "oui" : "non"}</button>
       </div>
       {/* Le bouton utile reste toujours sous le pouce. */}
-      <button className={s >= cible ? "btn-bord" : "btn sticky bottom-4 z-10 min-h-16 text-lg"} onClick={() => { preparerGong(); regler(chrono.depart ? { cumul: ecoule, depart: null } : { cumul: ecoule, depart: Date.now() }); }}>{chrono.depart ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
+      <button className={s >= cible ? "btn-bord" : "btn sticky bottom-4 z-10 min-h-16 text-lg"} onClick={basculer}>{enMarche ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
       <button className={s >= cible ? "btn sticky bottom-4 z-10 min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
-      {!chrono.depart && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
+      {!enMarche && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
     </>
   );
 }

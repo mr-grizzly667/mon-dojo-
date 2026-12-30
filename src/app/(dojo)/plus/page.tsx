@@ -5,6 +5,8 @@ import { nonLus } from "@/server/lecture";
 export const metadata: Metadata = { title: "Plus" };
 
 const LIENS = [
+  ["/calendrier", "Calendrier", "Missions, tâches et événements, jour par jour"],
+  ["/concentration", "Concentration", "Un minuteur libre, sans mission"],
   ["/binome", "Binôme", "Avancer à deux et s'encourager"],
   ["/rappels", "Rappels", "Choisir l'heure de chaque objectif"],
   ["/bilan", "Bilan de la semaine", "Voir ce qui a marché"],

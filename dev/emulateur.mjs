@@ -86,7 +86,9 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
         return r.length === 1 ? { corps: r[0] } : { statut: 406, corps: { code: "PGRST116", message: "Une ligne attendue", details: `The result contains ${r.length} rows` } };
       };
       const ecrire = async (sql, p) => {
-        const voir = req.headers.prefer?.includes("return=representation"), { rows } = await tx.query(sql + (voir ? ` returning ${cols}` : ""), p);
+        const voir = req.headers.prefer?.includes("return=representation");
+        // json_agg : les dates sortent en texte, comme chez Supabase.
+        const rows = voir ? (await tx.query(`with x as (${sql} returning ${cols}) select coalesce(json_agg(x), '[]') r from x`, p)).rows[0].r : void (await tx.query(sql, p));
         return voir ? rendre(rows) : { statut: 204 };
       };
       if (req.method === "PATCH") {

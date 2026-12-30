@@ -5,6 +5,7 @@ import { dire } from "@/domain/dates";
 import { COULEURS } from "@/domain/objectif/schema";
 import { ceintures, objectifs } from "@/server/lecture";
 import type { Statut } from "@/server/types";
+import { OngletsObjectifs } from "./Onglets";
 
 export const metadata: Metadata = { title: "Objectifs" };
 
@@ -16,6 +17,7 @@ export default async function Objectifs() {
   return (
     <>
       <header><h1>Mes objectifs</h1><p className="text-doux">{actifs} sur 3 actifs</p></header>
+      <OngletsObjectifs ici="programmes" />
       {!tous.length && <p>Tu n'as pas encore d'objectif. Le premier se crée en 3 minutes.</p>}
       {GROUPES.map(([statut, titre]) => {
         const liste = tous.filter((o) => o.statut === statut);

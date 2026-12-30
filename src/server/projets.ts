@@ -1,37 +1,17 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { schemaJalon, schemaProjet, schemaSousTache, schemaTache, schemaTacheRapide, STATUTS_TACHE, type StatutTache } from "@/domain/projet/schema";
+import { ABSENT, champs, ESPACE_MUET, espacePersonnel, finir, parent, uuid } from "./ecriture";
 import { moi } from "./supabase";
 import type { Retour } from "./types";
-
-const uuid = z.uuid();
-const ABSENT = "Cet élément n'existe plus, ou tu n'as pas le droit de le modifier.";
-type Reponse = { data: unknown; error: { message: string; code?: string } | null };
-
-/** La base ignore en silence une écriture interdite : zéro ligne touchée est donc une erreur. */
-function bilan({ data, error }: Reponse): string | undefined {
-  if (error?.message.includes("LIMITE_ATTEINTE")) return "Tu as atteint la limite. Supprime d'abord un ancien élément.";
-  if (error?.code === "42501" || error?.code === "23503") return ABSENT;
-  if (error) return "Ce n'est pas enregistré. Vérifie ta connexion et réessaie.";
-  return Array.isArray(data) && !data.length ? ABSENT : undefined;
-}
-function finir(r: Reponse, ok = "Enregistré."): Retour {
-  const erreur = bilan(r);
-  if (erreur) return { erreur };
-  revalidatePath("/", "layout");
-  return { ok };
-}
-const champs = (f: FormData) => Object.fromEntries([...f].filter(([c]) => !c.startsWith("$")));
 
 export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
   const r = schemaProjet.safeParse(champs(f));
   if (!r.success) return { erreur: r.error.issues[0].message };
-  const { sb, profil } = await moi();
-  const espace = await sb.from("workspaces").select("id").eq("personnel_de", profil.id).maybeSingle();
-  if (espace.error || !espace.data) return { erreur: "Ton espace n'a pas répondu. Réessaie dans un instant." };
-  const p = await sb.from("projects").insert({ ...r.data, workspace_id: espace.data.id }).select("id");
+  const espace = await espacePersonnel();
+  if (!espace) return { erreur: ESPACE_MUET };
+  const p = await (await moi()).sb.from("projects").insert({ ...r.data, workspace_id: espace }).select("id");
   const fin = finir(p);
   if (fin.erreur) return fin;
   redirect(`/projets/${(p.data as { id: string }[])[0].id}`);
@@ -51,13 +31,6 @@ export async function supprimerProjet(id: string): Promise<Retour> {
   const fin = finir(await (await moi()).sb.from("projects").delete().eq("id", id).select("id"));
   if (fin.erreur) return fin;
   redirect("/projets");
-}
-
-/** L'espace vient toujours de l'élément parent, jamais de la page. */
-async function parent(table: "projects" | "tasks", id: string) {
-  if (!uuid.safeParse(id).success) return null;
-  const { data } = await (await moi()).sb.from(table).select("id,workspace_id").eq("id", id).maybeSingle();
-  return data as { id: string; workspace_id: string } | null;
 }
 
 export async function creerTache(projet: string, _: Retour, f: FormData): Promise<Retour> {

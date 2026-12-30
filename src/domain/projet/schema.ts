@@ -8,13 +8,13 @@ export const ICONES_PROJET = ["📁", "💼", "🛒", "💻", "🎨", "📚", "�
 export type Priorite = keyof typeof PRIORITES;
 export type StatutTache = keyof typeof STATUTS_TACHE;
 export type StatutProjet = keyof typeof STATUTS_PROJET;
-const cles = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
+export const cles = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 
-const texte = (max: number) => z.string().trim().max(max, `Ce texte est trop long (${max} caractères maximum).`);
-const requis = (max: number, vide: string) => texte(max).min(1, vide);
+export const texte = (max: number) => z.string().trim().max(max, `Ce texte est trop long (${max} caractères maximum).`);
+export const requis = (max: number, vide: string) => texte(max).min(1, vide);
 /** Un champ de formulaire laissé vide devient « rien ». */
-const vide = <T extends z.ZodType>(s: T) => z.preprocess((v) => (v === "" || v === undefined ? null : v), s.nullable());
-const jour = vide(z.string().refine(estJour, "Cette date n'est pas valide."));
+export const vide = <T extends z.ZodType>(s: T) => z.preprocess((v) => (v === "" || v === undefined ? null : v), s.nullable());
+export const jour = vide(z.string().refine(estJour, "Cette date n'est pas valide."));
 const minutes = (min: number, message: string) => z.coerce.number(message).int(message).min(min, message).max(60000, "Cette durée est trop longue.");
 const ordre = (o: { debut: string | null; echeance: string | null }) => !o.debut || !o.echeance || o.debut <= o.echeance;
 const INVERSE = "La date de fin arrive avant le début.";
