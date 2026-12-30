@@ -4,7 +4,7 @@ export function Anneau({ part, graduations = false, className = "", children }: 
   return (
     <div className={`relative grid aspect-square place-items-center ${className}`}>
       <svg viewBox="0 0 260 260" className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round" aria-hidden="true">
-        <defs><linearGradient id="brise" x1="0" y1="1" x2="1" y2="0"><stop stopColor="#3cc4b4" /><stop offset=".55" stopColor="#8ef0d6" /><stop offset="1" stopColor="#d5f58f" /></linearGradient></defs>
+        <defs><linearGradient id="brise" x1="0" y1="1" x2="1" y2="0"><stop stopColor="#3dc8b4" /><stop offset=".55" stopColor="#75e8c7" /><stop offset="1" stopColor="#d5f58f" /></linearGradient></defs>
         <path d={arc} strokeWidth="22" style={{ stroke: "var(--trait)" }} />
         {graduations && Array.from({ length: 31 }, (_, i) => <path key={i} d={`M130 ${i % 5 ? 56 : 52}V60`} transform={`rotate(${-135 + 9 * i} 130 130)`} strokeWidth={i % 5 ? 1.5 : 2.5} style={{ stroke: "var(--encre)", opacity: i / 30 <= p ? .9 : .3 }} />)}
         {p > 0 && <path d={arc} className="anneau" pathLength={100} strokeDasharray="100 200" strokeDashoffset={100 - p * 100} strokeWidth="22" stroke="url(#brise)" />}

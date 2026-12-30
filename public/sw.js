@@ -1,4 +1,4 @@
-// Mon Dojo : rappels et usage sans réseau. (Page hors ligne : version 2)
+// Mon Dojo : rappels et usage sans réseau. (Page hors ligne : version 3)
 const PAGES = "pages-1", STATIQUE = "statique-1";
 // En développement, les fichiers changent sans changer de nom : on ne garde rien.
 const DEV = self.location.hostname.endsWith("localhost") && self.location.port === "3000";

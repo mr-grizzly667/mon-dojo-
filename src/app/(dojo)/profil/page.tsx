@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ChoixFuseau } from "@/components/ChoixFuseau";
 import { Deconnexion } from "@/components/Deconnexion";
 import { Installer } from "@/components/Installer";
-import { SupprimerCompte } from "@/components/SupprimerCompte";
 import { Champ, Formulaire } from "@/components/Formulaire";
 import { enregistrerProfil } from "@/server/compte";
 import { moi } from "@/server/supabase";
@@ -24,13 +23,13 @@ export default async function Profil() {
         </fieldset>
       </Formulaire>
       <Link className="btn-bord" href="/rappels">Régler mes rappels</Link>
+      <Link className="btn-bord" href="/securite">Sécurité du compte</Link>
       <Installer />
       <section className="carte flex flex-col gap-3"><h2>Mes données</h2>
         <p>Tes objectifs, missions, notes et bilans dans un seul fichier.</p>
         <a className="btn-bord" href="/api/export" download>Télécharger mes données</a>
         <Link className="btn-texte" href="/confidentialite">Lire la page Confidentialité</Link></section>
       <Deconnexion />
-      <SupprimerCompte />
     </>
   );
 }

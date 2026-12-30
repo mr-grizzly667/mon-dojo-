@@ -146,3 +146,10 @@ export async function ceintures() {
   const l = lu<(Ceinture & { goal_id: string })[]>(await sb.from("belt_awards").select("goal_id,niveau,obtenue_le,fetee").order("niveau"));
   return { niveau: new Map(l.map((c) => [c.goal_id, c.niveau])), aFeter: new Map(l.filter((c) => !c.fetee).map((c) => [c.goal_id, c.niveau])) };
 }
+
+export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye"; cree_le: string };
+/** Dernières opérations sensibles de la personne. */
+export async function journal() {
+  const { sb, profil } = await moi();
+  return lu<LigneJournal[]>(await sb.from("audit_logs").select("id,action,cree_le").eq("auteur_id", profil.id).order("cree_le", { ascending: false }).limit(10));
+}

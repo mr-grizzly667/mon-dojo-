@@ -65,7 +65,7 @@ Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'anci
 
 ## D. Tout refaire depuis zéro
 
-1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0008`.
+1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0009`.
 2. **GitHub** : crée un dépôt et envoie le code. Le fichier `.env.local` ne part jamais : c'est voulu.
 3. **Vercel** : **Add New > Project**, choisis le dépôt, puis ajoute ces variables.
 

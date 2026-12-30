@@ -1,7 +1,10 @@
 "use server";
+import { createClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { lienRecent } from "@/domain/session";
 import { creerClient, moi } from "./supabase";
 import type { Retour } from "./types";
 
@@ -63,12 +66,38 @@ export async function demanderLien(_: Retour, f: FormData): Promise<Retour> {
   return { ok: "Si un compte existe avec cette adresse, un lien vient d'être envoyé." };
 }
 
+/** Vérifie le mot de passe actuel, sans toucher à la session en cours. Rend un message en cas de refus. */
+async function refuserMotDePasse(actuel: unknown): Promise<string | undefined> {
+  if (typeof actuel !== "string" || !actuel || actuel.length > 200) return "Écris ton mot de passe actuel.";
+  const { sb } = await moi();
+  const limite = await sb.rpc("limiter", { p_action: "mot_de_passe", p_max: 10 });
+  if (limite.error) return limite.error.message.includes("TROP_DE_REQUETES") ? "Trop d'essais. Réessaie dans une heure." : traduire();
+  const { data } = await sb.auth.getUser();
+  if (!data.user?.email) return traduire();
+  const essai = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await essai.auth.signInWithPassword({ email: data.user.email, password: actuel });
+  if (error) return error.code === "invalid_credentials" ? "Ce mot de passe n'est pas le bon." : traduire(error.code);
+  await essai.auth.signOut({ scope: "local" });
+}
+
 export async function changerMotDePasse(_: Retour, f: FormData): Promise<Retour> {
   const r = mdp.safeParse(f.get("mdp"));
   if (!r.success) return { erreur: r.error.issues[0].message };
   const { sb } = await moi();
+  // Après « Mot de passe oublié », le lien reçu par e-mail suffit.
+  const { data } = await sb.auth.getClaims();
+  if (!lienRecent(data?.claims.amr, Date.now())) {
+    const refus = await refuserMotDePasse(f.get("actuel"));
+    if (refus) return { erreur: refus };
+  }
   const { error } = await sb.auth.updateUser({ password: r.data });
   if (error) return { erreur: traduire(error.code) };
+  await sb.auth.signOut({ scope: "others" });
+  await sb.rpc("journaliser", { p_action: "mot_de_passe_change" });
+  if (f.get("retour") === "securite") {
+    revalidatePath("/securite");
+    return { ok: "Mot de passe changé. Tes autres appareils devront se reconnecter." };
+  }
   redirect("/");
 }
 
@@ -77,13 +106,16 @@ export async function deconnecter() {
   redirect("/connexion");
 }
 
-export async function supprimerCompte(mot: string): Promise<Retour> {
+export async function supprimerCompte(mot: string, actuel: string): Promise<Retour> {
   if (typeof mot !== "string" || mot.trim().toUpperCase() !== "SUPPRIMER") return { erreur: "Écris SUPPRIMER pour confirmer." };
+  const refus = await refuserMotDePasse(actuel);
+  if (refus) return { erreur: refus };
   const { sb, profil } = await moi(), stock = sb.storage.from("programmes");
   // Un fichier peut rester si un import a été interrompu.
   const { data: fichiers } = await stock.list(profil.id);
   if (fichiers?.length) await stock.remove(fichiers.map((f) => `${profil.id}/${f.name}`));
   const { error } = await sb.rpc("supprimer_compte");
+  if (error?.message.includes("DERNIER_PROPRIETAIRE")) return { erreur: "Tu es la seule personne propriétaire d'une équipe. Donne d'abord ce rôle à quelqu'un d'autre." };
   if (error) return { erreur: "Ton compte n'a pas été supprimé. Réessaie dans un instant." };
   await sb.auth.signOut({ scope: "local" });
   return {};

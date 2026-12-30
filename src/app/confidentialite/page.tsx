@@ -12,6 +12,7 @@ export default function Confidentialite() {
       <section><h2>Ce que l'app garde</h2><ul>
         <li>Ton prénom ou surnom, ton adresse e-mail et ton fuseau horaire.</li><li>Tes objectifs, missions, séances, notes et bilans.</li>
         <li>Le texte des programmes que tu importes. Le fichier d'origine est effacé juste après sa lecture.</li><li>Tes messages avec ton binôme.</li>
+        <li>Un journal des opérations sensibles : changement de mot de passe, téléchargement de tes données, signalement. Ni contenu, ni adresse IP. Il est effacé après un an.</li>
         <li>L'adresse technique des appareils où tu actives les rappels.</li></ul></section>
       <section><h2>Qui voit quoi</h2><ul>
         <li>Tes données sont à toi. Une autre personne n'y a pas accès.</li><li>Ton binôme voit seulement les objectifs que tu coches : nom, étapes, temps et avancement.</li>
@@ -21,7 +22,7 @@ export default function Confidentialite() {
         <li>Supabase garde les données et gère les comptes.</li><li>Vercel fait fonctionner le site et garde un journal technique limité dans le temps.</li>
         <li>Google, Mozilla, Apple ou Microsoft transmettent les rappels à ton appareil. Leur contenu est chiffré.</li></ul></section>
       <section><h2>Sur ton appareil</h2><p>L'app utilise des cookies pour te garder connecté et retenir ton thème. Elle garde aussi tes pages du jour pour marcher sans réseau. La déconnexion efface ces pages.</p></section>
-      <section><h2>Combien de temps</h2><p>Tes données restent tant que ton compte existe. Les messages sont effacés quand le binôme se termine. Si tu supprimes ton compte, tout est effacé tout de suite. Des copies de secours techniques peuvent exister encore quelques jours. Un signalement est gardé, mais n'est plus relié à ton compte.</p></section>
+      <section><h2>Combien de temps</h2><p>Tes données restent tant que ton compte existe. Les messages sont effacés quand le binôme se termine. Si tu supprimes ton compte, tout est effacé tout de suite. Des copies de secours techniques peuvent exister encore quelques jours. Un signalement et les lignes du journal sont gardés, mais ne sont plus reliés à ton compte.</p></section>
       <section><h2>Tes droits</h2><p>Dans ton profil, tu peux corriger tes informations, télécharger tes données ou supprimer ton compte.{contact && <> Pour toute question : <a className="font-semibold underline" href={`mailto:${contact}`}>{contact}</a>.</>}</p></section>
       <Link className="btn-bord" href="/">Retour</Link>
     </main>

@@ -1,0 +1,34 @@
+# Vérifie chaque envoi : tests, types, construction et failles connues.
+name: Vérifier
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: tests 1, commande: npx vitest run --shard=1/2 }
+          - { nom: tests 2, commande: npx vitest run --shard=2/2 }
+          - { nom: types et construction, commande: npm run build && npm run types }
+          - { nom: failles connues, commande: npm audit --omit=dev --audit-level=high }
+    name: ${{ matrix.nom }}
+    env:
+      # Valeurs factices : aucun secret n'est nécessaire ici.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: demo
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: ${{ matrix.commande }}

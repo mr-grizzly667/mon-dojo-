@@ -21,9 +21,9 @@ function dessiner(toile: HTMLCanvasElement, { nom, niveau, atteint, lignes }: Pr
   const c = toile.getContext("2d")!, police = (t: number, g = 800) => `${g} ${t}px system-ui, "Segoe UI", Roboto, sans-serif`;
   c.fillStyle = "#0e2a26"; c.fillRect(0, 0, L, H);
   c.strokeStyle = "#2f5a52"; c.lineWidth = 6; c.strokeRect(40, 40, L - 80, H - 80);
-  c.textAlign = "center"; c.fillStyle = "#8ef0d6"; c.font = police(44); c.fillText("MON DOJO", L / 2, 150);
+  c.textAlign = "center"; c.fillStyle = "#75e8c7"; c.font = police(44); c.fillText("MON DOJO", L / 2, 150);
   // La ceinture nouée
-  c.fillStyle = CEINTURES[niveau].couleur; c.strokeStyle = "#f1fbf7"; c.lineWidth = 8; c.lineJoin = "round";
+  c.fillStyle = CEINTURES[niveau].couleur; c.strokeStyle = "#f2f7f5"; c.lineWidth = 8; c.lineJoin = "round";
   const forme = (p: [number, number][]) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); c.stroke(); };
   forme([[120, 330], [960, 330], [960, 430], [120, 430]]);
   forme([[500, 400], [410, 600], [490, 635], [560, 430]]);
@@ -31,7 +31,7 @@ function dessiner(toile: HTMLCanvasElement, { nom, niveau, atteint, lignes }: Pr
   forme([[470, 310], [610, 310], [630, 450], [450, 450]]);
   c.fillStyle = "#ffffff"; c.font = police(92); c.fillText(atteint ? "Objectif atteint !" : `Ceinture ${CEINTURES[niveau].nom}`, L / 2, 790, L - 160);
   let y = 890;
-  if (avecNom) { c.font = police(54, 600); c.fillStyle = "#f1fbf7"; for (const t of couper(c, nom, L - 200, 3)) { c.fillText(t, L / 2, y); y += 68; } }
+  if (avecNom) { c.font = police(54, 600); c.fillStyle = "#f2f7f5"; for (const t of couper(c, nom, L - 200, 3)) { c.fillText(t, L / 2, y); y += 68; } }
   c.font = police(46, 500); c.fillStyle = "#b6cdc5"; y = Math.max(y + 20, 1010);
   for (const t of lignes) { c.fillText(t, L / 2, y, L - 160); y += 64; }
   c.font = police(38, 600); c.fillStyle = "#ffc61a"; c.fillText("Le travail régulier bat le talent.", L / 2, H - 100);

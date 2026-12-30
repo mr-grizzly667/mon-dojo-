@@ -9,7 +9,7 @@ const objectif = (n: string) => JSON.stringify({
   etapes: [{ titre: "E1", critere: "C1", taches: ["t"] }], missions: [{ etape: 0, date: "2027-01-04", position: 1, titre: `MISSION-${n}`, minutes: 30 }],
 });
 const TABLES = ["profiles", "goals", "goal_private", "goal_schedule", "steps", "missions", "sessions", "mission_notes", "rate_limits", "imports", "missed_days", "goal_pauses", "belt_awards",
-  "pair_members", "pair_invites", "goal_shares", "pair_messages", "blocks", "goal_reminders", "push_subscriptions", "reminder_sends", "weekly_reviews"];
+  "pair_members", "pair_invites", "goal_shares", "pair_messages", "blocks", "goal_reminders", "push_subscriptions", "reminder_sends", "weekly_reviews", "workspace_members"];
 const traces = async (id: string) => { const r: string[] = []; for (const t of TABLES) if ((await db.query(`select 1 from public.${t} where ${t === "profiles" ? "id" : "user_id"} = $1`, [id])).rows.length) r.push(t); return r; };
 
 /** Remplit toutes les tables pour une personne. */

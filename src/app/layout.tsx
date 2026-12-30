@@ -13,15 +13,25 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Mon Dojo" },
   icons: { icon: "/icone-192.png", apple: "/icone-180.png" },
 };
-export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#e9f3ec" }, { media: "(prefers-color-scheme: dark)", color: "#0e1f1d" }],
-  viewportFit: "cover",
-};
+/** Sombre par défaut. « auto » suit l'appareil, seulement si la personne l'a choisi. */
+async function lireTheme() {
+  const t = (await cookies()).get("theme")?.value;
+  return t === "clair" || t === "auto" ? t : "sombre";
+}
+const CLAIR = "#e9f3ec", SOMBRE = "#102622";
+
+export async function generateViewport(): Promise<Viewport> {
+  const t = await lireTheme();
+  return {
+    themeColor: t === "auto" ? [{ media: "(prefers-color-scheme: light)", color: CLAIR }, { media: "(prefers-color-scheme: dark)", color: SOMBRE }] : t === "clair" ? CLAIR : SOMBRE,
+    viewportFit: "cover",
+  };
+}
 
 export default async function Racine({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get("theme")?.value;
+  const theme = await lireTheme();
   return (
-    <html lang="fr" className={manrope.variable} data-theme={theme === "clair" || theme === "sombre" ? theme : undefined}>
+    <html lang="fr" className={manrope.variable} data-theme={theme === "auto" ? undefined : theme}>
       <body><Decor />{children}</body>
     </html>
   );

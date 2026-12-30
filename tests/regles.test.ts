@@ -11,6 +11,8 @@ import { guider, tempsEnCours, titreVague } from "@/domain/motivation/guide";
 const semaine = (minutes: number, jours = [1, 2, 3, 4, 5]) => jours.map((jour) => ({ jour, minutes }));
 const LUNDI = "2027-01-04";
 
+import { lienRecent } from "@/domain/session";
+
 describe("dates", () => {
   it("donne une date différente selon le fuseau", () => {
     const t = new Date("2026-12-31T23:30:00Z");
@@ -130,5 +132,15 @@ describe("guide de la mission", () => {
   it("sait quel temps est en cours", () => {
     const t = guider("Lire", 30);
     expect([0, 179, 180, 1799, 5000].map((s) => tempsEnCours(t, s))).toEqual([0, 0, 1, 2, 2]);
+  });
+});
+
+describe("lien reçu par e-mail", () => {
+  const t = 1_800_000_000, ms = t * 1000;
+  it("dispense du mot de passe actuel pendant 30 minutes seulement", () => {
+    expect(lienRecent([{ method: "otp", timestamp: t - 60 }], ms)).toBe(true);
+    expect(lienRecent([{ method: "otp", timestamp: t - 1801 }], ms)).toBe(false);
+    expect(lienRecent([{ method: "password", timestamp: t - 60 }], ms)).toBe(false);
+    for (const x of [undefined, "otp", [null], ["otp"], [{ method: "otp" }]]) expect(lienRecent(x, ms)).toBe(false);
   });
 });

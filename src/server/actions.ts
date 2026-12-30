@@ -25,6 +25,7 @@ const RATE = "Ce n'est pas enregistré. Vérifie ta connexion et réessaie.";
 function traduire(e: { message: string }) {
   if (e.message.includes("MAX_OBJECTIFS_ACTIFS")) return "Tu as déjà 3 objectifs actifs. Mets-en un en pause d'abord.";
   if (e.message.includes("TROP_DE_REQUETES")) return "Tu as fait beaucoup de demandes en peu de temps. Réessaie dans une heure.";
+  if (e.message.includes("LIMITE_ATTEINTE")) return "Tu as atteint la limite. Supprime d'abord un ancien élément.";
   if (e.message.includes("INTROUVABLE")) return "Cet élément n'existe plus. Recharge la page.";
   return RATE;
 }
