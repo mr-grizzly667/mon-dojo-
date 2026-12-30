@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { FeteCeinture } from "@/components/FeteCeinture";
+import { GarderPages } from "@/components/HorsLigne";
 import { MotDuSensei } from "@/components/Kaze";
 import { dire, duree, ecartJours, jourSemaine } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
@@ -25,13 +26,14 @@ export default async function Aujourdhui() {
   const nom = (id: string) => actifs.find((o) => o.id === id)!;
   const reste = aFaire.reduce((t, m) => t + m.minutes, 0);
   const total = reste + faites.reduce((t, m) => t + m.minutes, 0);
-  const contexte: Contexte = retard.length ? "retour" : aFaire.length ? (faites.length ? "milieu" : jourSemaine(jour) === 1 ? "lundi" : "a_faire") : faites.length ? "fini" : "repos";
+  const contexte: Contexte = !aFaire.length && faites.length ? "fini" : retard.length ? "retour" : aFaire.length ? (faites.length ? "milieu" : jourSemaine(jour) === 1 ? "lundi" : "a_faire") : faites.length ? "fini" : "repos";
   const titre = !actifs.length ? "Aucun objectif actif"
     : aFaire.length ? (faites.length ? <>Encore {duree(reste)} et c'est gagné</> : <>{duree(reste)} pour avancer aujourd'hui</>)
     : faites.length ? `Journée réussie, ${profil.prenom} !` : retard.length ? "On reprend ?" : "Rien de prévu aujourd'hui";
 
   return (
     <>
+      <GarderPages adresses={["/", ...aFaire.map((m) => `/seance/${m.id}`), ...(prochaine ? [`/seance/${prochaine.id}`] : []), "/evolution", "/objectifs"]} etat={`${jour}-${faites.length}`} />
       <header>
         <p className="text-doux first-letter:uppercase">{dire(jour)}</p>
         <h1>{titre}</h1>

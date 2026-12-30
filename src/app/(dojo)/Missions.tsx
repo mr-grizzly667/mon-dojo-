@@ -1,18 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { retirerAttente, terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { dire, duree } from "@/domain/dates";
 import { alleger } from "@/domain/planification/alleger";
-import { annulerMission, rattraper, reporter, reprendreDoucement, terminerMission } from "@/server/actions";
+import { annulerMission, rattraper, reporter, reprendreDoucement } from "@/server/actions";
 import type { Mission } from "@/server/types";
 
 export function LigneMission({ mission: m, objectif, unite, premiere }: { mission: Mission; objectif: string; unite: string | null; premiere: boolean }) {
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
-  const faite = m.statut === "faite";
+  const enAttente = useAttente().some((x) => x.id === m.id);
+  const faite = m.statut === "faite" || enAttente;
   const cocher = () => demarrer(async () => {
-    const r = faite ? await annulerMission(m.id) : await terminerMission({ id: m.id, minutes: m.minutes, quantite: m.quantite, difficulte: null, note: "" });
+    if (enAttente && m.statut !== "faite") return retirerAttente([m.id]);
+    const r = faite ? await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." })) : await terminerOuGarder({ id: m.id, minutes: m.minutes, quantite: m.quantite, difficulte: null, note: "" });
     setErreur(r.erreur);
   });
   // Pendant l'envoi, la case montre déjà le résultat attendu.

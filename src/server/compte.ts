@@ -77,6 +77,18 @@ export async function deconnecter() {
   redirect("/connexion");
 }
 
+export async function supprimerCompte(mot: string): Promise<Retour> {
+  if (typeof mot !== "string" || mot.trim().toUpperCase() !== "SUPPRIMER") return { erreur: "Écris SUPPRIMER pour confirmer." };
+  const { sb, profil } = await moi(), stock = sb.storage.from("programmes");
+  // Un fichier peut rester si un import a été interrompu.
+  const { data: fichiers } = await stock.list(profil.id);
+  if (fichiers?.length) await stock.remove(fichiers.map((f) => `${profil.id}/${f.name}`));
+  const { error } = await sb.rpc("supprimer_compte");
+  if (error) return { erreur: "Ton compte n'a pas été supprimé. Réessaie dans un instant." };
+  await sb.auth.signOut({ scope: "local" });
+  return {};
+}
+
 export async function enregistrerProfil(_: Retour, f: FormData): Promise<Retour> {
   const r = z.object({ prenom, fuseau, theme: z.enum(["auto", "clair", "sombre"]) }).safeParse(Object.fromEntries(f));
   if (!r.success) return { erreur: r.error.issues[0].message };

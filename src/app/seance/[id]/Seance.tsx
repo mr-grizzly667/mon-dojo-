@@ -1,9 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { duree } from "@/domain/dates";
-import { annulerMission, modifierMission, terminerMission } from "@/server/actions";
+import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 
 const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficile"];
@@ -14,6 +15,7 @@ type Chrono = { cumul: number; depart: number | null };
 export function Seance({ mission: m, unite, note: noteInitiale, jour }: { mission: Mission; unite: string | null; note: string; jour: string }) {
   const cle = `minuteur-${m.id}`;
   const router = useRouter();
+  const attente = useAttente().find((x) => x.id === m.id);
   const [chrono, setChrono] = useState<Chrono>({ cumul: 0, depart: null });
   const [maintenant, setMaintenant] = useState(0);
   const [fin, setFin] = useState(false);
@@ -35,12 +37,14 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
   const ecoule = chrono.cumul + (chrono.depart ? Math.max(0, maintenant - chrono.depart) : 0);
   const s = Math.floor(ecoule / 1000);
 
+  if (attente && m.statut !== "faite") return <p className="rounded-xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
+
   if (m.statut === "faite") return (
     <>
       <p className="rounded-xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo !</p>
       {note && <section className="carte"><h2>Ce que j'ai appris</h2><p className="whitespace-pre-wrap">{note}</p></section>}
       <Message retour={{ erreur }} />
-      {m.faite_date === jour && <button className="btn-bord mt-auto" disabled={occupe} onClick={() => demarrer(async () => setErreur((await annulerMission(m.id)).erreur))}>Je ne l'ai pas terminée</button>}
+      {m.faite_date === jour && <button className="btn-bord mt-auto" disabled={occupe} onClick={() => demarrer(async () => setErreur((await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." }))).erreur))}>Je ne l'ai pas terminée</button>}
     </>
   );
 
@@ -50,7 +54,7 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
     setFin(true);
   }
   const enregistrer = () => demarrer(async () => {
-    const r = await terminerMission({ id: m.id, minutes, quantite: m.quantite ? quantite : null, difficulte, note });
+    const r = await terminerOuGarder({ id: m.id, minutes, quantite: m.quantite ? quantite : null, difficulte, note });
     if (r.erreur) return setErreur(r.erreur);
     try { localStorage.removeItem(cle); } catch {}
     router.push("/");
@@ -94,7 +98,7 @@ function ModifierMission({ mission: m, jour }: { mission: Mission; jour: string 
         <label><span className="etiquette">Durée, en minutes</span><input className="champ" type="number" inputMode="numeric" min={1} max={600} value={d.minutes || ""} onChange={(e) => setD({ ...d, minutes: Math.round(Number(e.target.value)) })} /></label>
         <label><span className="etiquette">Jour</span><input className="champ" type="date" min={jour} value={d.date} onChange={(e) => setD({ ...d, date: e.target.value })} /></label>
         <Message retour={retour} />
-        <button className="btn-bord" disabled={occupe} onClick={() => demarrer(async () => { const r = await modifierMission(m.id, d); setRetour(r.erreur ? r : { ok: "Mission modifiée." }); })}>Enregistrer la modification</button>
+        <button className="btn-bord" disabled={occupe} onClick={() => demarrer(async () => { const r = await modifierMission(m.id, d).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." })); setRetour(r.erreur ? r : { ok: "Mission modifiée." }); })}>Enregistrer la modification</button>
       </div>
     </details>
   );

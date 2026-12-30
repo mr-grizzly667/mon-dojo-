@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Confidentialité" };
+
+export default function Confidentialite() {
+  const contact = process.env.CONTACT_EMAIL;
+  return (
+    <main className="mx-auto flex max-w-lg flex-col gap-5 p-5 pb-12 [&_ul]:list-disc [&_ul]:pl-5 [&_section]:flex [&_section]:flex-col [&_section]:gap-2">
+      <header><h1>Tes données et toi</h1><p className="text-doux">Mis à jour le 30 décembre 2026.</p></header>
+      <p>Mon Dojo garde seulement ce qui sert à suivre tes objectifs. Aucune publicité, aucune revente, aucun outil qui te suit sur d'autres sites.</p>
+      <section><h2>Ce que l'app garde</h2><ul>
+        <li>Ton prénom ou surnom, ton adresse e-mail et ton fuseau horaire.</li><li>Tes objectifs, missions, séances, notes et bilans.</li>
+        <li>Le texte des programmes que tu importes. Le fichier d'origine est effacé juste après sa lecture.</li><li>Tes messages avec ton binôme.</li>
+        <li>L'adresse technique des appareils où tu actives les rappels.</li></ul></section>
+      <section><h2>Qui voit quoi</h2><ul>
+        <li>Tes données sont à toi. Une autre personne n'y a pas accès.</li><li>Ton binôme voit seulement les objectifs que tu coches : nom, étapes, temps et avancement.</li>
+        <li>Si tu permets la copie d'un programme, il voit aussi ses missions, ses critères et le résultat attendu.</li><li>Ta raison, tes notes et tes bilans ne sont jamais montrés à ton binôme.</li>
+        <li>Un signalement envoie ton texte et vos 30 derniers messages au responsable de l'app.</li><li>Le responsable de l'app peut accéder à la base pour la maintenir. Il ne le fait que si c'est nécessaire.</li></ul></section>
+      <section><h2>Les services utilisés</h2><ul>
+        <li>Supabase garde les données et gère les comptes.</li><li>Vercel fait fonctionner le site et garde un journal technique limité dans le temps.</li>
+        <li>Google, Mozilla, Apple ou Microsoft transmettent les rappels à ton appareil. Leur contenu est chiffré.</li></ul></section>
+      <section><h2>Sur ton appareil</h2><p>L'app utilise des cookies pour te garder connecté et retenir ton thème. Elle garde aussi tes pages du jour pour marcher sans réseau. La déconnexion efface ces pages.</p></section>
+      <section><h2>Combien de temps</h2><p>Tes données restent tant que ton compte existe. Les messages sont effacés quand le binôme se termine. Si tu supprimes ton compte, tout est effacé tout de suite. Des copies de secours techniques peuvent exister encore quelques jours. Un signalement est gardé, mais n'est plus relié à ton compte.</p></section>
+      <section><h2>Tes droits</h2><p>Dans ton profil, tu peux corriger tes informations, télécharger tes données ou supprimer ton compte.{contact && <> Pour toute question : <a className="font-semibold underline" href={`mailto:${contact}`}>{contact}</a>.</>}</p></section>
+      <Link className="btn-bord" href="/">Retour</Link>
+    </main>
+  );
+}

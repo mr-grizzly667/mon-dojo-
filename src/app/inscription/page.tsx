@@ -16,6 +16,7 @@ export default function Inscription() {
         <Champ nom="mdp" label="Mot de passe" type="password" autoComplete="new-password" minLength={8} aide="8 caractères au minimum." required />
         <ChoixFuseau />
       </Formulaire>
+      <p className="text-sm text-doux">Ce que l'app garde et qui le voit : <Link className="font-semibold underline" href="/confidentialite">Confidentialité</Link>.</p>
       <Link className="btn-texte" href="/connexion">J'ai déjà un compte</Link>
     </PageCompte>
   );
