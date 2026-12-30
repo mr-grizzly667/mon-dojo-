@@ -1,9 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { ajouterJours } from "@/domain/dates";
 import { calculerBilan, semaineDuBilan } from "@/domain/progression/bilan";
 import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
-import type { Pause } from "@/domain/progression/evolution";
+import { lundi, type Pause } from "@/domain/progression/evolution";
+import { calculerSemaine } from "@/domain/progression/semaine";
 import type { Binome, Ceinture, Etape, Mission, Modele, Objectif } from "./types";
 
 export const COL_OBJECTIF = "id,nom,icone,couleur,resultat,date_cible,suivi,unite,quantite_seance,statut,termine_le";
@@ -25,10 +27,11 @@ async function toutes<T>(lire: (de: number, a: number) => PromiseLike<{ data: un
   }
 }
 
-export async function objectifs() {
+/** Une seule lecture par requête : plusieurs parties de la page en ont besoin. */
+export const objectifs = cache(async () => {
   const { sb } = await moi();
   return lu<Objectif[]>(await sb.from("goals").select(COL_OBJECTIF).order("cree_le"));
-}
+});
 
 export async function modeles() {
   const { sb } = await moi();
@@ -53,6 +56,18 @@ export async function missionsDuJour() {
     retard: o.filter((m) => m.date < jour), aFaire: o.filter((m) => m.date === jour),
     prochaine: lu<Mission[]>(suivantes)[0] ?? null, raison: lu<{ raison: string }[]>(raisons)[0]?.raison ?? null,
   };
+}
+
+/** Les missions prévues ou terminées cette semaine, pour les objectifs actifs. */
+export async function semaine() {
+  const { sb, jour } = await moi(), ids = (await objectifs()).filter((o) => o.statut === "actif").map((o) => o.id);
+  if (!ids.length) return [];
+  const de = lundi(jour), a = ajouterJours(de, 6);
+  const [prevues, faites] = await Promise.all([
+    sb.from("missions").select(COL_MISSION).in("goal_id", ids).eq("statut", "a_faire").gte("date", de).lte("date", a).order("date").order("position"),
+    sb.from("missions").select(COL_MISSION).in("goal_id", ids).eq("statut", "faite").gte("faite_date", de).lte("faite_date", a).order("faite_date").order("position"),
+  ]);
+  return calculerSemaine([...lu<Mission[]>(faites), ...lu<Mission[]>(prevues)], jour);
 }
 
 type Seance = { date: string; minutes: number; quantite: number | null };

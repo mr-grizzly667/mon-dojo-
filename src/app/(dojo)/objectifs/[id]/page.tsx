@@ -38,8 +38,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           <Link className="btn" href="/demarrage">Choisir mon prochain objectif</Link>
         </section>
       )}
-      {o.statut === "pause" && <p className="rounded-xl bg-teinte px-4 py-3">Cet objectif est en pause. Ta progression est gardée, et la suite repartira du jour où tu reprends.</p>}
-      {o.statut === "abandonne" && <p className="rounded-xl bg-teinte px-4 py-3">Tu as arrêté cet objectif. Tout ce que tu as appris reste à toi.</p>}
+      {o.statut === "pause" && <p className="rounded-2xl bg-teinte px-4 py-3">Cet objectif est en pause. Ta progression est gardée, et la suite repartira du jour où tu reprends.</p>}
+      {o.statut === "abandonne" && <p className="rounded-2xl bg-teinte px-4 py-3">Tu as arrêté cet objectif. Tout ce que tu as appris reste à toi.</p>}
 
       <section className="carte">
         <h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
@@ -61,7 +61,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
         <h2>Étapes</h2>
         <ol className="carte divide-y divide-trait py-1">{o.etapes.map((e, i) => (
           <li key={e.id} className="flex gap-3 py-3">
-            <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 font-bold ${e.validee_le ? "border-indigo bg-indigo text-sur" : "border-doux"}`}>{e.validee_le ? "✓" : i + 1}</span>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 font-bold ${e.validee_le ? "border-vent bg-vent text-sur" : "border-doux"}`}>{e.validee_le ? "✓" : i + 1}</span>
             <div><h3>{e.titre}{e.validee_le && <span className="sr-only">, validée</span>}</h3><p className="text-sm text-doux">{e.critere}</p></div>
           </li>))}</ol>
         {o.statut === "actif" && courante && <ValiderEtape id={courante.id} titre={courante.titre} critere={courante.critere} />}

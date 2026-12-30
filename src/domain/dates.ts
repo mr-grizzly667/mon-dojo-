@@ -42,3 +42,9 @@ export function duree(minutes: number): string {
   if (!h) return `${r}\u00a0min`;
   return r ? `${h}\u00a0h\u00a0${String(r).padStart(2, "0")}` : `${h}\u00a0h`;
 }
+
+/** Moment de la journée dans le fuseau de la personne : il donne sa lumière au décor. */
+export function momentDuJour(fuseau: string, maintenant = new Date()): "matin" | "jour" | "soir" | "nuit" {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: fuseau, hour: "2-digit", hourCycle: "h23" }).format(maintenant));
+  return h < 5 || h >= 21 ? "nuit" : h < 11 ? "matin" : h < 17 ? "jour" : "soir";
+}

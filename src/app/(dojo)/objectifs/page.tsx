@@ -22,9 +22,9 @@ export default async function Objectifs() {
         return liste.length > 0 && (
           <section key={statut} className="flex flex-col gap-3">
             <h2>{titre}</h2>
-            <ul className="flex flex-col gap-3">{liste.map((o) => (
+            <ul className="large grid gap-3 lg:grid-cols-2">{liste.map((o) => (
               <li key={o.id}><Link href={`/objectifs/${o.id}`} className="carte flex items-center gap-4">
-                <span className="grid size-13 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: COULEURS[o.couleur] }} aria-hidden="true">{o.icone}</span>
+                <span className="grid size-13 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: COULEURS[o.couleur] }} aria-hidden="true">{o.icone}</span>
                 <span className="min-w-0"><strong className="block">{o.nom}</strong><span className="text-sm text-doux">{o.date_cible ? `Pour le ${dire(o.date_cible, true)}` : "Sans date"}</span>
                   <span className="mt-1 flex items-center gap-2 text-sm"><span className="h-2.5 w-8 rounded-sm border border-doux" style={{ background: CEINTURES[niveau.get(o.id) ?? 0].couleur }} aria-hidden="true" />Ceinture {CEINTURES[niveau.get(o.id) ?? 0].nom}</span></span>
               </Link></li>))}</ul>

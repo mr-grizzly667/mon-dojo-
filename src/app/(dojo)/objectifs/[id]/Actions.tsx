@@ -15,7 +15,7 @@ export function ValiderEtape({ id, titre, critere }: { id: string; titre: string
   const { occupe, retour, lancer } = useAction();
   if (!ouvert) return <button className="btn" onClick={() => setOuvert(true)}>Valider l'étape « {titre} »</button>;
   return (
-    <section className="carte arrive flex flex-col gap-3 border-2 border-indigo">
+    <section className="carte arrive flex flex-col gap-3 border-2 border-vent">
       <h3>Est-ce que c'est vrai aujourd'hui ?</h3><p className="text-lg">« {critere} »</p>
       <Message retour={retour} />
       <button className="btn" disabled={occupe} onClick={() => lancer(() => validerEtape(id), () => setOuvert(false))}>Oui, étape réussie</button>

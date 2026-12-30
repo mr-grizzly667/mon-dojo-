@@ -10,10 +10,10 @@ import { moi } from "@/server/supabase";
 export const metadata: Metadata = { title: "Évolution" };
 
 const ETATS: Record<EtatJour, { nom: string; signe: string; style: string }> = {
-  fait: { nom: "Fait", signe: "✓", style: "bg-indigo font-bold text-sur" },
+  fait: { nom: "Fait", signe: "✓", style: "bg-vent font-bold text-sur" },
   joker: { nom: "Joker", signe: "★", style: "bg-soleil font-bold text-[#141d35]" },
   manque: { nom: "Pas fait", signe: "–", style: "border-2 border-doux" },
-  prevu: { nom: "Prévu", signe: "○", style: "border-2 border-indigo" },
+  prevu: { nom: "Prévu", signe: "○", style: "border-2 border-vent" },
   pause: { nom: "Pause ou fin", signe: "‖", style: "bg-teinte" },
   repos: { nom: "Repos", signe: "", style: "text-doux" },
 };
@@ -44,11 +44,12 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       {tous.length > 1 && (
         <nav aria-label="Choisir un objectif"><ul className="flex flex-wrap gap-2">{tous.map((x) => (
           <li key={x.id} className="max-w-full"><Link href={`/evolution?objectif=${x.id}`} aria-current={x.id === o.id ? "true" : undefined}
-            className={`flex min-h-12 items-center rounded-xl border px-4 py-2 ${x.id === o.id ? "border-indigo bg-indigo font-bold text-sur" : "border-doux bg-carte"}`}><span className="truncate">{x.icone} {x.nom}</span></Link></li>))}</ul></nav>
+            className={`flex min-h-12 items-center rounded-2xl border px-4 py-2 ${x.id === o.id ? "border-vent bg-vent font-bold text-sur" : "border-doux bg-plein"}`}><span className="truncate">{x.icone} {x.nom}</span></Link></li>))}</ul></nav>
       )}
       {o.statut === "actif" && e.ecart < 0 && <Link className="btn-bord" href="/">Reprendre en douceur</Link>}
-      {depasse > 0 && <p className="rounded-xl bg-teinte px-4 py-3">Ton programme finit le {dire(e.finPrevue!, true)}, soit {depasse} {depasse > 1 ? "jours" : "jour"} après ta date. Tu peux changer ta date ou ton rythme. <Link className="font-semibold underline" href={`/objectifs/${o.id}/modifier`}>Modifier</Link></p>}
+      {depasse > 0 && <p className="rounded-2xl bg-teinte px-4 py-3">Ton programme finit le {dire(e.finPrevue!, true)}, soit {depasse} {depasse > 1 ? "jours" : "jour"} après ta date. Tu peux changer ta date ou ton rythme. <Link className="font-semibold underline" href={`/objectifs/${o.id}/modifier`}>Modifier</Link></p>}
 
+      <div className="large flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"><div className="flex min-w-0 flex-col gap-4">
       <section className="carte"><h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
         <Ceinture niveau={ceinture.niveau} barrettes={ceinture.barrettes} pct={e.pct} /><Prochaine etat={ceinture} /></section>
 
@@ -61,11 +62,12 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       {o.statut === "actif" && <section className="carte"><h2>{e.jokerUtilise ? "★ Joker utilisé cette semaine" : "★ Un joker en réserve"}</h2>
         <p className="text-doux">{e.jokerUtilise ? "Il a protégé ta série. Un nouveau joker arrive lundi." : "Si tu manques un jour cette semaine, il protège ta série tout seul."}</p></section>}
 
+      </div><div className="flex min-w-0 flex-col gap-4">
       <section className="carte flex flex-col gap-3" aria-label={`Activité en ${nomMois}`}>
         <div className="flex items-center justify-between">
-          <Link scroll={false} className="grid size-12 place-items-center rounded-xl border-2 border-indigo font-bold text-indigo" aria-label="Mois précédent" href={lien(moisVoisin(mois, -1))}>←</Link>
+          <Link scroll={false} className="grid size-12 place-items-center rounded-2xl border-2 border-vent font-bold text-vent" aria-label="Mois précédent" href={lien(moisVoisin(mois, -1))}>←</Link>
           <h2 className="first-letter:uppercase">{nomMois}</h2>
-          <Link scroll={false} className="grid size-12 place-items-center rounded-xl border-2 border-indigo font-bold text-indigo" aria-label="Mois suivant" href={lien(moisVoisin(mois, 1))}>→</Link>
+          <Link scroll={false} className="grid size-12 place-items-center rounded-2xl border-2 border-vent font-bold text-vent" aria-label="Mois suivant" href={lien(moisVoisin(mois, 1))}>→</Link>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-sm text-doux" aria-hidden="true">{[..."LMMJVSD"].map((l, i) => <span key={i}>{l}</span>)}</div>
         <ol className="grid grid-cols-7 gap-1">{jours.map((d, i) => {
@@ -82,7 +84,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
           <div className="flex h-40 items-end gap-0.5 border-b border-doux" aria-hidden="true">{e.semaines.map((x, i) => (
             <div key={x.debut} title={`Semaine du ${dire(x.debut)} : ${duree(x.minutes)}`} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end">
               <span className={`text-xs whitespace-nowrap ${x.minutes && (x.minutes === max || i === 7) ? "" : "invisible group-hover:visible"}`}>{duree(x.minutes)}</span>
-              <span className="w-6 rounded-t bg-indigo" style={{ height: x.minutes ? `${Math.max(3, (x.minutes / max) * 85)}%` : 0 }} />
+              <span className="w-6 rounded-t bg-vent" style={{ height: x.minutes ? `${Math.max(3, (x.minutes / max) * 85)}%` : 0 }} />
             </div>))}</div>
           <div className="-mt-2 flex gap-0.5 text-xs text-doux" aria-hidden="true">{e.semaines.map((x) => <span key={x.debut} className="min-w-0 flex-1 text-center">{court(x.debut)}</span>)}</div>
           <details><summary className="btn-texte px-0">Voir les chiffres</summary>
@@ -90,6 +92,8 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
               <tbody>{[...e.semaines].reverse().map((x) => <tr key={x.debut} className="border-t border-trait"><td className="py-1">Du {dire(x.debut, true)} au {dire(ajouterJours(x.debut, 6), true)}</td><td className="text-right whitespace-nowrap">{duree(x.minutes)}</td></tr>)}</tbody></table></details>
         </>}
       </section>
+
+      </div></div>
 
       <Link className="btn-bord" href="/bilan">Mon bilan de la semaine</Link>
 

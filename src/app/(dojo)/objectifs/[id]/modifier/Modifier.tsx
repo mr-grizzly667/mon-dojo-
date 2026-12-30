@@ -29,7 +29,7 @@ export function Modifier({ id, importe, depart }: { id: string; importe: boolean
       <ChoixApparence icone={d.icone} couleur={d.couleur} changer={maj} />
       <h2>Étapes</h2>
       <EditeurEtapes etapes={d.etapes} changer={(etapes) => maj({ etapes })} />
-      <p className="rounded-xl bg-teinte px-4 py-3">{importe ? "Si tu changes les jours ou le temps, tes missions à venir sont décalées, dans le même ordre. Une mission plus longue que ton nouveau temps par jour reste entière." : "Si tu changes la date, les jours, le temps ou les étapes, les missions à venir sont recalculées."} Tes missions terminées ne changent jamais.</p>
+      <p className="rounded-2xl bg-teinte px-4 py-3">{importe ? "Si tu changes les jours ou le temps, tes missions à venir sont décalées, dans le même ordre. Une mission plus longue que ton nouveau temps par jour reste entière." : "Si tu changes la date, les jours, le temps ou les étapes, les missions à venir sont recalculées."} Tes missions terminées ne changent jamais.</p>
       <Message retour={{ erreur }} />
       <button className="btn" disabled={occupe} onClick={envoyer}>{occupe ? "Un instant…" : "Enregistrer"}</button>
       <Link className="btn-bord" href={`/objectifs/${id}`}>Annuler</Link>

@@ -10,7 +10,7 @@ export function Ceinture({ niveau, barrettes = 0, pct }: { niveau: number; barre
     <div role="progressbar" aria-label="Avancement du programme" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="relative my-4 h-4 rounded bg-trait">
       <div className="h-full rounded-l border border-r-0 border-doux" style={{ width: `${place}%`, background: c }} />
       <span className="absolute -top-1.5 h-7 w-5 -translate-x-1/2 rounded-md border-2 border-encre" style={{ left: `${place}%`, background: c }} />
-      {Array.from({ length: barrettes }, (_, i) => <span key={i} className="absolute inset-y-0 w-1 border-x border-encre bg-carte" style={{ left: 8 + i * 9 }} />)}
+      {Array.from({ length: barrettes }, (_, i) => <span key={i} className="absolute inset-y-0 w-1 border-x border-encre bg-plein" style={{ left: 8 + i * 9 }} />)}
     </div>
   );
 }

@@ -23,10 +23,10 @@ export function Apercu({ missions, horaire, jour, fin, changer }: {
   return (
     <>
       <p>{missions.length} missions, {duree(missions.reduce((s, m) => s + m.minutes, 0))}, du {dire(missions[0].date, true)} au {dire(missions.at(-1)!.date, true)}.</p>
-      {trop.length > 0 && <div className="rounded-xl bg-teinte px-4 py-3">
+      {trop.length > 0 && <div className="rounded-2xl bg-teinte px-4 py-3">
         <p>Journées plus longues que ton temps prévu : {trop.length}.</p>
         <button className="btn-texte px-0" onClick={() => setSemaine(lundi(trop.find((d) => lundi(d) > semaine) ?? trop[0]))}>Voir la suivante</button></div>}
-      {apres > 0 && <p className="rounded-xl bg-teinte px-4 py-3">Missions placées après ta date de fin : {apres}.</p>}
+      {apres > 0 && <p className="rounded-2xl bg-teinte px-4 py-3">Missions placées après ta date de fin : {apres}.</p>}
       <div className="flex items-center justify-between gap-2">
         <button className="btn-bord px-4" disabled={semaine <= premiere} onClick={() => setSemaine(ajouterJours(semaine, -7))} aria-label="Semaine précédente">←</button>
         <h2 aria-live="polite" className="text-center">Semaine du {dire(semaine, true)}</h2>
@@ -35,7 +35,7 @@ export function Apercu({ missions, horaire, jour, fin, changer }: {
       <ol className="flex flex-col gap-3">{Array.from({ length: 7 }, (_, i) => ajouterJours(semaine, i)).filter((d) => d >= jour).map((d) => {
         const liste = missions.filter((m) => m.date === d), total = totalDuJour(missions, d), prevu = minutesDuJour(horaire, d);
         return (
-          <li key={d} className={`border-l-4 pl-3 ${liste.length ? "border-indigo" : "border-trait"}`}
+          <li key={d} className={`border-l-4 pl-3 ${liste.length ? "border-vent" : "border-trait"}`}
             onDragOver={(x) => x.preventDefault()} onDrop={(x) => { x.preventDefault(); const cle = x.dataTransfer.getData("text/plain"); if (missions.some((m) => m.cle === cle && m.date !== d)) agir(modifier(missions, cle, { date: d })); }}>
             <h3 className="text-sm font-semibold text-doux first-letter:uppercase">{dire(d)}{total > 0 && ` · ${duree(total)}`}{total > prevu && prevu > 0 && <span className="text-alerte"> (tu avais prévu {duree(prevu)})</span>}{total > 0 && !prevu && <span className="text-alerte"> (jour de repos)</span>}</h3>
             {!liste.length && <p className="py-1 text-doux">{prevu ? "Libre" : "Repos"}</p>}
@@ -43,7 +43,7 @@ export function Apercu({ missions, horaire, jour, fin, changer }: {
               <li key={m.cle} draggable={ouverte !== m.cle} onDragStart={(x) => x.dataTransfer.setData("text/plain", m.cle)}>
                 <button className="flex min-h-12 w-full items-center justify-between gap-3 py-1 text-left" aria-expanded={ouverte === m.cle} onClick={() => setOuverte(ouverte === m.cle ? undefined : m.cle)}>
                   <span className="min-w-0 wrap-break-word"><strong>{m.titre}</strong><span className="block text-sm text-doux">{duree(m.minutes)}{m.estimee && ", durée estimée"}</span></span>
-                  <span className="shrink-0 text-sm font-semibold text-indigo underline underline-offset-4">{ouverte === m.cle ? "Fermer" : "Modifier"}</span>
+                  <span className="shrink-0 text-sm font-semibold text-vent underline underline-offset-4">{ouverte === m.cle ? "Fermer" : "Modifier"}</span>
                 </button>
                 {ouverte === m.cle && <Edition key={m.cle} m={m} jour={jour} suite={suivante(missions, m.cle)}
                   enregistrer={(x) => { agir(modifier(missions, m.cle, x)); if (x.date) setSemaine(lundi(x.date)); setOuverte(undefined); }}

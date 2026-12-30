@@ -21,7 +21,7 @@ export function Ressenti({ semaine, depart, note: noteDepart, objectifs }: { sem
       <div><label className="etiquette" htmlFor="note">Qu'est-ce qui t'a aidé ou gêné ? (facultatif)</label><textarea id="note" className="champ" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /><p className="mt-1 text-sm text-doux">Cette note reste privée.</p></div>
       <Message retour={retour} />
       <button className="btn" disabled={occupe}>Enregistrer mon bilan</button>
-      {fait && choix && <div className="rounded-xl bg-teinte px-4 py-3"><h3>Pour la semaine prochaine</h3><p>{CONSEILS[choix]}</p>
+      {fait && choix && <div className="rounded-2xl bg-teinte px-4 py-3"><h3>Pour la semaine prochaine</h3><p>{CONSEILS[choix]}</p>
         {choix !== "juste" && objectifs.map((o) => <Link key={o.id} className="mt-2 block font-semibold underline underline-offset-4" href={`/objectifs/${o.id}/modifier`}>Changer le rythme : {o.nom}</Link>)}</div>}
     </form>
   );

@@ -91,7 +91,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       </div>
       {page < 6 && (
         <div>
-          <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`h-1.5 rounded ${i <= page ? "bg-indigo" : "bg-trait"}`} />)}</div>
+          <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`h-1.5 rounded ${i <= page ? "bg-vent" : "bg-trait"}`} />)}</div>
           <p className="mt-2 text-sm text-doux">Question {page + 1} sur 6</p>
         </div>
       )}
@@ -103,10 +103,10 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         {premier && <MotDuSensei>Bienvenue ! Je suis Sensei Kaze. Je souffle fort, mais toujours dans ton dos.</MotDuSensei>}
         <textarea aria-labelledby="question" className="champ" rows={2} maxLength={120} value={d.nom} onChange={(e) => maj({ nom: e.target.value })} />
         <div><p className="mb-2 text-sm text-doux">Ou pars d'un exemple :</p>
-          <div className="flex flex-wrap gap-2">{EXEMPLES.map((x) => <button key={x} className="min-h-12 rounded-xl border border-doux bg-carte px-4" onClick={() => maj({ nom: x })}>{x}</button>)}</div></div>
+          <div className="flex flex-wrap gap-2">{EXEMPLES.map((x) => <button key={x} className="min-h-12 rounded-2xl border border-doux bg-plein px-4" onClick={() => maj({ nom: x })}>{x}</button>)}</div></div>
         {d.nom.trim().length >= 3 && estVague(d.nom) &&
-          <p className="rounded-xl bg-teinte px-4 py-3">Bonne direction ! Pour bien viser, dis <strong>quoi</strong> exactement. Par exemple : « Courir 5 km sans m'arrêter » plutôt que « Être en forme ».</p>}
-        {complet && <p className="rounded-xl bg-teinte px-4 py-3">Tu as déjà 3 objectifs actifs. Celui-ci sera créé en pause, prêt à démarrer quand tu veux.</p>}
+          <p className="rounded-2xl bg-teinte px-4 py-3">Bonne direction ! Pour bien viser, dis <strong>quoi</strong> exactement. Par exemple : « Courir 5 km sans m'arrêter » plutôt que « Être en forme ».</p>}
+        {complet && <p className="rounded-2xl bg-teinte px-4 py-3">Tu as déjà 3 objectifs actifs. Celui-ci sera créé en pause, prêt à démarrer quand tu veux.</p>}
       </>}
 
       {page === 1 && <>
@@ -118,7 +118,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         <textarea aria-labelledby="question" className="champ" rows={3} maxLength={300} value={d.resultat} onChange={(e) => maj({ resultat: e.target.value })} />
         <p className="text-doux">Par exemple : « Avoir au moins 12/20 » ou « Parler 5 minutes sans aide ».</p>
         {d.resultat.trim().length > 5 && !estMesurable(d.resultat) &&
-          <p className="rounded-xl bg-teinte px-4 py-3">Peux-tu ajouter un chiffre ou une preuve ? Tu sauras alors sans hésiter que c'est gagné. Tu peux aussi continuer comme ça.</p>}
+          <p className="rounded-2xl bg-teinte px-4 py-3">Peux-tu ajouter un chiffre ou une preuve ? Tu sauras alors sans hésiter que c'est gagné. Tu peux aussi continuer comme ça.</p>}
       </>}
 
       {page === 3 && <>
@@ -132,7 +132,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         <Link className="btn" href="/import">Oui, importer mon programme</Link>
         <h2>Non, je choisis un modèle</h2>
         <ul className="flex flex-col gap-2">{tries.map((m) => (
-          <li key={m.id}><button className={`carte flex w-full items-center gap-4 text-left ${m === conseil ? "border-2 border-indigo" : ""}`} onClick={() => proposer(m)}>
+          <li key={m.id}><button className={`carte flex w-full items-center gap-4 text-left ${m === conseil ? "border-2 border-vent" : ""}`} onClick={() => proposer(m)}>
             <span className="text-3xl" aria-hidden="true">{m.icone}</span>
             <span><strong className="block">{m.nom}</strong><span className="text-sm text-doux">{m === conseil ? "Conseillé pour ton objectif" : m.description}</span></span>
           </button></li>))}
@@ -143,7 +143,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       {page === 6 && d.pret && <>
         <p>Tout est modifiable. Rien n'est enregistré avant ta validation.</p>
         {f && !f.ok && (
-          <section className="carte flex flex-col gap-3 border-2 border-indigo">
+          <section className="carte flex flex-col gap-3 border-2 border-vent">
             <h2>Le temps risque de manquer</h2>
             <p>Il faut environ {duree(f.besoin)} et tu as {duree(f.disponible)} d'ici ta date. Ce n'est pas grave, on ajuste :</p>
             {f.minutesParJour && <button className="btn-bord" onClick={() => maj({ minutes: f.minutesParJour! })}>Passer à {duree(f.minutesParJour)} par jour</button>}

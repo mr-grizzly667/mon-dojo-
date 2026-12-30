@@ -21,7 +21,7 @@ export function SupprimerCompte() {
       <p>Tes objectifs, ta progression, tes notes et tes messages seront effacés pour toujours. Télécharge d'abord tes données si tu veux les garder.</p>
       <div><label className="etiquette" htmlFor="mot">Écris SUPPRIMER pour confirmer</label><input id="mot" className="champ" autoComplete="off" value={mot} onChange={(e) => setMot(e.target.value)} required /></div>
       <Message retour={{ erreur }} />
-      <button className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-alerte px-5 py-2 font-bold text-alerte" disabled={occupe}>{occupe ? "Un instant…" : "Supprimer pour toujours"}</button>
+      <button className="inline-flex min-h-12 items-center justify-center rounded-2xl border-2 border-alerte px-5 py-2 font-bold text-alerte" disabled={occupe}>{occupe ? "Un instant…" : "Supprimer pour toujours"}</button>
       <button type="button" className="btn-bord" onClick={() => setOuvert(false)}>Garder mon compte</button>
     </form>
   );

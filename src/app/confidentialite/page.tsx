@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Confidentialité" };
 export default function Confidentialite() {
   const contact = process.env.CONTACT_EMAIL;
   return (
-    <main className="mx-auto flex max-w-lg flex-col gap-5 p-5 pb-12 [&_ul]:list-disc [&_ul]:pl-5 [&_section]:flex [&_section]:flex-col [&_section]:gap-2">
+    <main className="mx-auto flex max-w-lg flex-col gap-5 p-5 pb-12 [&_section]:rounded-3xl [&_section]:border [&_section]:border-trait [&_section]:bg-carte [&_section]:p-5 [&_ul]:list-disc [&_ul]:pl-5 [&_section]:flex [&_section]:flex-col [&_section]:gap-2">
       <header><h1>Tes données et toi</h1><p className="text-doux">Mis à jour le 30 décembre 2026.</p></header>
       <p>Mon Dojo garde seulement ce qui sert à suivre tes objectifs. Aucune publicité, aucune revente, aucun outil qui te suit sur d'autres sites.</p>
       <section><h2>Ce que l'app garde</h2><ul>

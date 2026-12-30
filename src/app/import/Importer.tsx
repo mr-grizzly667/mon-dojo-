@@ -169,10 +169,10 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
 
       {e.page === "taches" && e.programme && <>
         <p>{gardees.length} {gardees.length > 1 ? "tâches" : "tâche"}. {GENRE[e.programme.organisation]}</p>
-        {e.programme.avertissements.map((a) => <p key={a} className="rounded-xl bg-teinte px-4 py-3">{a}</p>)}
+        {e.programme.avertissements.map((a) => <p key={a} className="rounded-2xl bg-teinte px-4 py-3">{a}</p>)}
         <p className="text-doux">Décoche ce que tu ne veux pas garder. Les durées sont en minutes ; laisse vide si tu ne sais pas.</p>
-        {e.reduire && bilan && !bilan.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-xl border-2 border-indigo bg-carte px-4 py-3 font-semibold">{bilan.enTrop > 0 ? `Encore ${duree(bilan.enTrop)} après ta date` : "La fin dépasse encore ta date"}</p>}
-        {e.reduire && bilan?.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-xl bg-indigo px-4 py-3 font-semibold text-sur">Ça tient avant ta date !</p>}
+        {e.reduire && bilan && !bilan.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-2xl border-2 border-vent bg-plein px-4 py-3 font-semibold">{bilan.enTrop > 0 ? `Encore ${duree(bilan.enTrop)} après ta date` : "La fin dépasse encore ta date"}</p>}
+        {e.reduire && bilan?.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-2xl bg-vent px-4 py-3 font-semibold text-sur">Ça tient avant ta date !</p>}
         <ul className="carte divide-y divide-trait py-1">{e.programme.taches.map((t, i) => {
           const garde = !e.exclues.includes(t.id), nouvelle = t.section && t.section !== e.programme!.taches[i - 1]?.section;
           return (
@@ -180,7 +180,7 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
               {nouvelle && <h2 className="pt-2 pb-1 text-base">{t.section}</h2>}
               <div className="flex items-center gap-3">
                 <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
-                  <input type="checkbox" className="size-6 shrink-0 accent-indigo" checked={garde} onChange={() => maj({ exclues: garde ? [...e.exclues, t.id] : e.exclues.filter((x) => x !== t.id) })} />
+                  <input type="checkbox" className="size-6 shrink-0 accent-vent" checked={garde} onChange={() => maj({ exclues: garde ? [...e.exclues, t.id] : e.exclues.filter((x) => x !== t.id) })} />
                   <span className={`min-w-0 wrap-break-word ${garde ? "" : "text-doux line-through"}`}>{t.titre}
                     {(t.date || t.jourSemaine) && <span className="block text-sm text-doux">{t.date ? dire(t.date) : NOMS_JOURS[t.jourSemaine! - 1]}</span>}</span>
                 </label>
@@ -199,7 +199,7 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
       </>}
 
       {e.page === "rythme" && e.programme && <>
-        {joursDuProgramme(gardees) && <p className="rounded-xl bg-teinte px-4 py-3">Ton programme cite des jours précis : ils sont déjà cochés. Ce qui tombe un jour décoché passera au prochain jour prévu.</p>}
+        {joursDuProgramme(gardees) && <p className="rounded-2xl bg-teinte px-4 py-3">Ton programme cite des jours précis : ils sont déjà cochés. Ce qui tombe un jour décoché passera au prochain jour prévu.</p>}
         <ChoixRythme jours={e.jours} minutes={e.minutes} changer={maj} />
         <label><span className="etiquette">Date de début</span><input type="date" className="champ" min={jour} value={e.debut} onChange={(x) => maj({ debut: x.target.value })} /></label>
         <label><span className="etiquette">Date de fin (facultatif)</span><input type="date" className="champ" min={e.debut || jour} value={e.fin ?? ""} onChange={(x) => maj({ fin: x.target.value || null })} /></label>
@@ -209,7 +209,7 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
         {e.programme.organisation === "jour" && <fieldset><legend className="etiquette">Si une journée dépasse ton temps</legend>
           <div className="grid gap-2">{([[true, "Garder les journées du programme"], [false, "Étaler sur les jours suivants"]] as const).map(([v, n]) =>
             <label key={n} className="choix"><input type="radio" name="journees" className="sr-only" checked={e.garderJournees === v} onChange={() => maj({ garderJournees: v })} />{n}</label>)}</div></fieldset>}
-        <label className="flex min-h-12 cursor-pointer items-center gap-3"><input type="checkbox" className="size-6 shrink-0 accent-indigo" checked={e.revision} onChange={() => maj({ revision: !e.revision })} />
+        <label className="flex min-h-12 cursor-pointer items-center gap-3"><input type="checkbox" className="size-6 shrink-0 accent-vent" checked={e.revision} onChange={() => maj({ revision: !e.revision })} />
           <span>Ajouter une révision par semaine{e.revision && e.jours.length < 2 && <span className="block text-sm text-doux">Il faut au moins 2 jours par semaine.</span>}</span></label>
         <Message retour={{ erreur }} />
         <button className="btn" onClick={continuerRythme}>Voir mon programme</button>
@@ -239,7 +239,7 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
 
       {e.page === "objectif" && <>
         <p>Vérifie ton objectif et ses étapes, puis lance-toi.</p>
-        {complet && <p className="rounded-xl bg-teinte px-4 py-3">Tu as déjà 3 objectifs actifs. Celui-ci sera créé en pause, prêt à démarrer quand tu veux.</p>}
+        {complet && <p className="rounded-2xl bg-teinte px-4 py-3">Tu as déjà 3 objectifs actifs. Celui-ci sera créé en pause, prêt à démarrer quand tu veux.</p>}
         <label><span className="etiquette">Nom de l'objectif</span><input className="champ" maxLength={120} value={e.nom} onChange={(x) => maj({ nom: x.target.value })} /></label>
         <label><span className="etiquette">Pourquoi est-ce important pour toi ?</span><textarea className="champ" rows={3} maxLength={500} value={e.raison} onChange={(x) => maj({ raison: x.target.value })} /></label>
         <label><span className="etiquette">Comment sauras-tu que tu as réussi ?</span><textarea className="champ" rows={2} maxLength={300} value={e.resultat} onChange={(x) => maj({ resultat: x.target.value })} /></label>

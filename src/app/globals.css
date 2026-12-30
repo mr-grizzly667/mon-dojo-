@@ -2,49 +2,89 @@
 
 :root {
   color-scheme: light;
-  --fond: #eef1f7; --carte: #ffffff; --encre: #141d35; --doux: #55607c; --trait: #d3daea;
-  --indigo: #2b3f94; --sur: #ffffff; --teinte: #e1e7f8; --alerte: #a3273a;
+  --fond: #e9f3ec; --carte: rgb(255 255 255 / .8); --plein: #ffffff; --encre: #12302b; --doux: #3c5850; --trait: rgb(18 48 43 / .16);
+  --vent: #0b6659; --sur: #ffffff; --teinte: #d5f3e7; --alerte: #a3273a; --reflet: rgb(255 255 255 / .85); --ombre: rgb(24 60 52 / .28);
+  --matin1: #fde9d2; --matin2: #d9f2e6; --jour1: #cfeaf3; --jour2: #e6f7e4; --soir1: #f9d9cb; --soir2: #fbeccb; --nuit1: #cddcee; --nuit2: #e4ecf1;
+  --mont1: #cfe6dc; --mont2: #bcdccf; --mont3: #a9d1c2; --astre: #fff6d8; --petale: #f3b6bd;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
     color-scheme: dark;
-    --fond: #0f1527; --carte: #1a233c; --encre: #eef2ff; --doux: #a9b4d2; --trait: #33405f;
-    --indigo: #a9baff; --sur: #101a3c; --teinte: #27335a; --alerte: #ffa3af;
+    --fond: #0e1f1d; --carte: rgb(27 46 43 / .82); --plein: #1b2e2b; --encre: #f1fbf7; --doux: #b6cdc5; --trait: rgb(255 255 255 / .18);
+    --vent: #8ef0d6; --sur: #0d2a25; --teinte: #21453f; --alerte: #ffb0b8; --reflet: rgb(255 255 255 / .16); --ombre: rgb(0 0 0 / .5);
+    --matin1: #24343f; --matin2: #2c4a48; --jour1: #163a40; --jour2: #1c4a43; --soir1: #33283e; --soir2: #4a3540; --nuit1: #0b1820; --nuit2: #14302f;
+    --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #f3ecca; --petale: #a86f7c;
   }
 }
 :root[data-theme="sombre"] {
   color-scheme: dark;
-  --fond: #0f1527; --carte: #1a233c; --encre: #eef2ff; --doux: #a9b4d2; --trait: #33405f;
-  --indigo: #a9baff; --sur: #101a3c; --teinte: #27335a; --alerte: #ffa3af;
+  --fond: #0e1f1d; --carte: rgb(27 46 43 / .82); --plein: #1b2e2b; --encre: #f1fbf7; --doux: #b6cdc5; --trait: rgb(255 255 255 / .18);
+  --vent: #8ef0d6; --sur: #0d2a25; --teinte: #21453f; --alerte: #ffb0b8; --reflet: rgb(255 255 255 / .16); --ombre: rgb(0 0 0 / .5);
+  --matin1: #24343f; --matin2: #2c4a48; --jour1: #163a40; --jour2: #1c4a43; --soir1: #33283e; --soir2: #4a3540; --nuit1: #0b1820; --nuit2: #14302f;
+  --mont1: #17332f; --mont2: #122925; --mont3: #0d1f1c; --astre: #f3ecca; --petale: #a86f7c;
 }
+/* Le ciel suit l'heure de la personne. */
+:root { --ciel1: var(--matin1); --ciel2: var(--matin2); --brise: linear-gradient(135deg, #e3fbb0, #8ef0d6 45%, #3cc4b4); --sortie: cubic-bezier(.16, 1, .3, 1); --ressort: cubic-bezier(.34, 1.4, .64, 1); }
+:root:has([data-moment="jour"]) { --ciel1: var(--jour1); --ciel2: var(--jour2); }
+:root:has([data-moment="soir"]) { --ciel1: var(--soir1); --ciel2: var(--soir2); }
+:root:has([data-moment="nuit"]) { --ciel1: var(--nuit1); --ciel2: var(--nuit2); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root { --carte: var(--plein) !important; } }
 
 @theme inline {
-  --color-fond: var(--fond); --color-carte: var(--carte); --color-encre: var(--encre); --color-doux: var(--doux);
-  --color-trait: var(--trait); --color-indigo: var(--indigo); --color-sur: var(--sur); --color-teinte: var(--teinte);
+  --color-fond: var(--fond); --color-carte: var(--carte); --color-plein: var(--plein); --color-encre: var(--encre); --color-doux: var(--doux);
+  --color-trait: var(--trait); --color-vent: var(--vent); --color-sur: var(--sur); --color-teinte: var(--teinte);
   --color-alerte: var(--alerte); --color-soleil: #ffc61a;
-  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--manrope), system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 @layer base {
-  body { @apply bg-fond text-encre font-sans antialiased; }
-  h1 { @apply text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance; }
-  h2 { @apply text-lg font-bold; }
+  html { @apply bg-fond; }
+  body { @apply text-encre font-sans antialiased; }
+  h1 { @apply text-[1.75rem] leading-tight font-bold tracking-tight text-balance; }
+  h2 { @apply text-lg font-bold tracking-tight; }
   h3 { @apply font-bold; }
-  :focus-visible { outline: 3px solid var(--color-soleil); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--vent); outline-offset: 3px; }
   button, summary { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; opacity: .55; }
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo px-5 py-2 text-center font-bold text-sur transition-transform active:scale-[.98]; }
-  .btn-bord { @apply inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-indigo px-5 py-2 text-center font-bold text-indigo transition-transform active:scale-[.98]; }
-  .btn-texte { @apply inline-flex min-h-12 items-center justify-center px-3 font-semibold text-indigo underline underline-offset-4; }
-  .carte { @apply rounded-2xl border border-trait bg-carte p-4; }
-  .champ { @apply block min-h-12 w-full rounded-xl border border-doux bg-carte px-4 py-3 text-base text-encre; }
+  .btn { @apply inline-flex min-h-13 items-center justify-center rounded-full px-6 py-2 text-center font-bold text-[#12302b] active:scale-[.97]; background: var(--brise); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 10px 24px -12px rgb(20 110 98 / .7); transition: transform .4s var(--ressort), filter .3s; }
+  .btn-bord { @apply inline-flex min-h-13 items-center justify-center rounded-full border border-vent bg-carte px-6 py-2 text-center font-bold text-vent active:scale-[.97]; transition: transform .4s var(--ressort), background-color .3s; }
+  .btn-texte { @apply inline-flex min-h-12 items-center justify-center px-3 font-semibold text-vent underline underline-offset-4; }
+  .carte { @apply rounded-3xl border border-trait bg-carte p-5; box-shadow: inset 0 1px 0 var(--reflet), 0 18px 40px -28px var(--ombre); }
+  .verre { @apply border border-trait; background: color-mix(in srgb, var(--plein) 92%, transparent); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); box-shadow: inset 0 1px 0 var(--reflet), 0 16px 40px -18px var(--ombre); }
+  .champ { @apply block min-h-13 w-full rounded-2xl border border-doux bg-plein px-4 py-3 text-base text-encre; }
   .etiquette { @apply mb-1.5 block font-semibold; }
-  .choix { @apply flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-doux bg-carte px-3 py-2 text-center has-checked:border-indigo has-checked:bg-indigo has-checked:font-bold has-checked:text-sur has-focus-visible:outline-3 has-focus-visible:outline-soleil; }
+  .choix { @apply flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-doux bg-plein px-3 py-2 text-center has-checked:border-vent has-checked:bg-vent has-checked:font-bold has-checked:text-sur has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-vent; transition: background-color .25s, color .25s; }
+  .page { @apply mx-auto flex max-w-lg flex-col gap-4 p-5 pb-32; }
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover { filter: brightness(1.04); transform: translateY(-1px); }
+  a.carte { transition: transform .5s var(--sortie); }
+  a.carte:hover { transform: translateY(-3px); }
+}
+@media (min-width: 64rem) {
+  .page { padding: 3rem 2rem 4rem; }
+  .page:has(.large) { max-width: 68rem; }
+  .carte { backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); }
 }
 
-@keyframes arrive { from { transform: translateY(8px) scale(.97); } }
-.arrive { animation: arrive .25s ease-out; }
+/* Décor : le paysage du dojo, derrière toutes les pages */
+.decor { position: fixed; inset: -3%; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(var(--ciel1), var(--ciel2) 70%); }
+.decor svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.decor g { transform: translate(calc(var(--mx, 0) * var(--loin) * 1px), calc(var(--my, 0) * var(--loin) * .6px)); }
+.decor i { position: absolute; top: -4%; width: 13px; height: 9px; border-radius: 90% 10% 90% 10%; background: var(--petale); animation: petale 26s linear infinite; }
+
+@keyframes petale { to { transform: translate(-32vw, 112vh) rotate(760deg); } }
+@keyframes chute { from { transform: translateY(-12vh) rotate(0); } to { transform: translate(var(--vx), 105vh) rotate(var(--r)); } }
+@keyframes flotte { 50% { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes cligne { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes trace { from { stroke-dashoffset: 100; } }
+.arrive { animation: arrive .7s var(--sortie) backwards; }
+.kaze { animation: flotte 5s ease-in-out infinite; }
+.kaze .oeil { transform-box: fill-box; transform-origin: center; animation: cligne 5.5s infinite; }
+.anneau { transition: stroke-dashoffset .9s var(--sortie); }
+.trace { animation: trace 1.2s var(--sortie); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

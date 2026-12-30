@@ -38,7 +38,7 @@ export default async function PageBinome({ searchParams }: { searchParams: Promi
     return (
       <>
         <header><h1>Avancer à deux</h1><p className="text-doux">Un binôme, c'est une personne qui avance avec toi et t'encourage.</p></header>
-        {code && (prenom ? <Accepter code={code.slice(0, 40)} prenom={prenom} /> : <><OublierInvitation /><p role="alert" className="rounded-xl bg-teinte px-4 py-3">Ce code ne marche pas ou il a expiré. Demande une nouvelle invitation.</p></>)}
+        {code && (prenom ? <Accepter code={code.slice(0, 40)} prenom={prenom} /> : <><OublierInvitation /><p role="alert" className="rounded-2xl bg-teinte px-4 py-3">Ce code ne marche pas ou il a expiré. Demande une nouvelle invitation.</p></>)}
         <section className="carte flex flex-col gap-3"><h2>Inviter quelqu'un</h2><p>Envoie un lien à une personne de confiance. Il sert une seule fois.</p>
           <Inviter invitation={invite && { code: invite.code, fin: dire(aujourdhui(profil.fuseau, new Date(invite.expire_le))) }} /></section>
         <section className="carte flex flex-col gap-3"><h2>J'ai reçu un code</h2><EntrerCode /></section>
@@ -72,15 +72,15 @@ export default async function PageBinome({ searchParams }: { searchParams: Promi
       {defi.cible > 0 && <section className="carte flex flex-col gap-3"><h2>{defi.reussi ? "Défi de la semaine réussi !" : "Le défi de la semaine"}</h2>
         <p>{defi.reussi ? "Vous l'avez fait ensemble. Même le vent est décoiffé." : `Ensemble, atteignez ${duree(defi.cible)} de travail avant lundi. Encore ${duree(defi.reste)}.`}</p>
         <div className="flex h-4 gap-0.5 overflow-hidden rounded bg-trait" role="progressbar" aria-label="Avancement du défi" aria-valuemin={0} aria-valuemax={defi.cible} aria-valuenow={Math.min(defi.cible, defi.moi + defi.lui)}>
-          {[defi.moi, defi.lui].map((m, i) => m > 0 && <span key={i} className={i ? "bg-soleil" : "bg-indigo"} style={{ width: `${(m / Math.max(defi.cible, defi.moi + defi.lui)) * 100}%` }} />)}</div>
-        <p className="flex flex-wrap gap-x-4 text-sm"><span><span className="mr-1.5 inline-block size-3 rounded-sm bg-indigo" aria-hidden="true" />Toi : {duree(defi.moi)}</span><span><span className="mr-1.5 inline-block size-3 rounded-sm bg-soleil" aria-hidden="true" />{b.prenom} : {duree(defi.lui)}</span></p></section>}
+          {[defi.moi, defi.lui].map((m, i) => m > 0 && <span key={i} className={i ? "bg-soleil" : "bg-vent"} style={{ width: `${(m / Math.max(defi.cible, defi.moi + defi.lui)) * 100}%` }} />)}</div>
+        <p className="flex flex-wrap gap-x-4 text-sm"><span><span className="mr-1.5 inline-block size-3 rounded-sm bg-vent" aria-hidden="true" />Toi : {duree(defi.moi)}</span><span><span className="mr-1.5 inline-block size-3 rounded-sm bg-soleil" aria-hidden="true" />{b.prenom} : {duree(defi.lui)}</span></p></section>}
 
       <div className="grid grid-cols-2 gap-3"><Personne nom="Toi" minutes={defi.moi} objectifs={a.map((x) => x.vue)} /><Personne nom={b.prenom} minutes={defi.lui} objectifs={l.map((x) => x.vue)} /></div>
       {copiables.map((o) => <Copier key={o.id} id={o.id} nom={o.nom} />)}
 
       <section className="carte flex flex-col gap-3"><h2>Vos messages</h2>
         {b.messages.length ? <ol className="flex max-h-96 flex-col-reverse gap-2 overflow-y-auto" tabIndex={0} aria-label="Messages, du plus récent au plus ancien">{[...b.messages].reverse().map((m) => (
-          <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2 wrap-anywhere ${m.moi ? "self-end bg-indigo text-sur" : "self-start bg-teinte"}`}><span className="sr-only">{m.moi ? "Toi" : b.prenom} : </span>{m.texte}<span className="block text-xs opacity-80">{heure.format(new Date(m.cree_le))}</span></li>))}</ol>
+          <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2 wrap-anywhere ${m.moi ? "self-end bg-vent text-sur" : "self-start bg-teinte"}`}><span className="sr-only">{m.moi ? "Toi" : b.prenom} : </span>{m.texte}<span className="block text-xs opacity-80">{heure.format(new Date(m.cree_le))}</span></li>))}</ol>
           : <p className="text-doux">Aucun message. Lance le premier encouragement !</p>}
         <Discussion prenom={b.prenom} /></section>
 

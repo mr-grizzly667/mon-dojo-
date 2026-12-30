@@ -47,7 +47,7 @@ export function ChoixApparence({ icone, couleur, changer }: {
         <legend className="etiquette">Couleur</legend>
         <div className="grid grid-cols-6 gap-2">
           {Object.entries(COULEURS).map(([nom, hex]) => (
-            <label key={nom} className="grid min-h-12 cursor-pointer place-items-center rounded-xl text-xl font-bold text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-soleil" style={{ background: hex }}>
+            <label key={nom} className="grid min-h-12 cursor-pointer place-items-center rounded-2xl text-xl font-bold text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-soleil" style={{ background: hex }}>
               <input type="radio" name="couleur" className="sr-only" aria-label={nom} checked={couleur === nom} onChange={() => changer({ couleur: nom as keyof typeof COULEURS })} />
               <span aria-hidden="true">{couleur === nom ? "✓" : ""}</span>
             </label>

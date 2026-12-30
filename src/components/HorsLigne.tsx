@@ -44,7 +44,7 @@ export function HorsLigne({ qui }: { qui: string }) {
   if (!coupe && !attente.length && !info) return null;
   const n = attente.length;
   return (
-    <p role="status" className="rounded-xl bg-teinte px-4 py-3 text-sm font-semibold">
+    <p role="status" className="rounded-2xl bg-teinte px-4 py-3 text-sm font-semibold">
       {coupe && "Tu es hors ligne. Tu peux encore faire et cocher tes missions du jour. "}
       {n > 0 && `${n > 1 ? `${n} missions terminées partiront` : "Une mission terminée partira"} dès le retour du réseau.`}{info}
     </p>

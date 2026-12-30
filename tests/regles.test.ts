@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { aujourdhui, dire, duree, estJour, jourSemaine } from "@/domain/dates";
+import { aujourdhui, dire, duree, estJour, jourSemaine, momentDuJour } from "@/domain/dates";
 import { estMesurable, estVague, suggererModele } from "@/domain/objectif/precision";
 import { alleger } from "@/domain/planification/alleger";
 import { decaler } from "@/domain/planification/decaler";
 import { faisabilite } from "@/domain/planification/faisabilite";
 import { genererMissions } from "@/domain/planification/generer";
+import { calculerSemaine } from "@/domain/progression/semaine";
 
 const semaine = (minutes: number, jours = [1, 2, 3, 4, 5]) => jours.map((jour) => ({ jour, minutes }));
 const LUNDI = "2027-01-04";
@@ -86,5 +87,26 @@ describe("aide à la précision", () => {
     const l = [{ id: "a", mots_cles: ["diplôme"] }, { id: "b", mots_cles: ["courir"] }];
     expect(suggererModele("Avoir mon DIPLOME", l)?.id).toBe("a");
     expect(suggererModele("Autre chose", l)).toBeNull();
+  });
+});
+
+describe("semaine en un coup d'œil", () => {
+  const m = (id: string, date: string, faite_date: string | null = null) => ({ id, titre: id, minutes: 30, date, faite_date, statut: faite_date ? "faite" as const : "a_faire" as const });
+  // 2026-12-30 est un mercredi
+  it("va du lundi au dimanche et range chaque mission à son vrai jour", () => {
+    const s = calculerSemaine([m("a", "2026-12-28", "2026-12-29"), m("b", "2026-12-28"), m("c", "2026-12-30", "2026-12-30"), m("d", "2026-12-30"), m("e", "2027-01-02")], "2026-12-30");
+    expect(s.map((x) => x.jour)).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(s.map((x) => x.etat)).toEqual(["passe", "fait", "encours", "libre", "libre", "prevu", "libre"]);
+    expect(s[2].faites).toBe(1);
+  });
+  it("compte comme réussi un jour passé où l'on a avancé, même en partie", () => {
+    expect(calculerSemaine([m("a", "2026-12-28", "2026-12-28"), m("b", "2026-12-28")], "2026-12-30")[0].etat).toBe("fait");
+  });
+  it("suit l'heure de la personne, pas celle du serveur", () => {
+    const t = new Date("2026-12-30T20:30:00Z");
+    expect(momentDuJour("Africa/Abidjan", t)).toBe("soir");
+    expect(momentDuJour("Europe/Paris", t)).toBe("nuit");
+    expect(momentDuJour("America/New_York", t)).toBe("jour");
+    expect(momentDuJour("Africa/Abidjan", new Date("2026-12-30T00:10:00Z"))).toBe("nuit");
   });
 });

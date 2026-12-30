@@ -25,7 +25,7 @@ export function LigneMission({ mission: m, objectif, unite, premiere }: { missio
       <div className="flex items-center gap-3">
         <button onClick={cocher} disabled={occupe} aria-pressed={cochee} aria-label={`${cochee ? "Décocher" : "Cocher"} : ${m.titre}`}
           className="-m-2 grid size-14 shrink-0 place-items-center disabled:opacity-100">
-          <span className={`grid size-9 place-items-center rounded-full border-2 text-lg font-extrabold ${cochee ? "arrive border-indigo bg-indigo text-sur" : "border-doux"}`}>{cochee && "✓"}</span>
+          <span className={`grid size-9 place-items-center rounded-full border-2 text-lg font-extrabold ${cochee ? "arrive border-vent bg-vent text-sur" : "border-doux"}`}>{cochee && "✓"}</span>
         </button>
         <Link href={`/seance/${m.id}`} className="min-w-0 flex-1 py-1">
           <h3 className={cochee ? "text-doux line-through" : ""}>{m.titre}</h3>
@@ -38,19 +38,19 @@ export function LigneMission({ mission: m, objectif, unite, premiere }: { missio
   );
 }
 
-export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition, absence }: {
-  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null; absence: boolean;
+export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition, absence, discret }: {
+  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null; absence: boolean; discret?: boolean;
 }) {
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
   const lancer = (mode: "decaler" | "repartir") => demarrer(async () => setErreur((await rattraper(id, mode)).erreur));
   return (
-    <section className="carte flex flex-col gap-3 border-2 border-indigo">
+    <section className={`carte flex flex-col gap-3 ${discret ? "" : "border-2 border-vent"}`}>
       <div><p className="text-sm text-doux">{objectif}</p><h2>{nombre > 1 ? `${nombre} missions t'attendent` : "Une mission t'attend"}</h2></div>
       {absence && <>
         <button className="btn" disabled={occupe} onClick={() => demarrer(async () => setErreur((await reprendreDoucement(id)).erreur))}>Reprendre avec 12 minutes</button>
         <p className="text-sm text-doux">Une seule petite mission aujourd'hui. Ton programme reprend au prochain jour prévu.</p></>}
-      <button className={absence ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
+      <button className={absence || discret ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
       <p className="text-sm text-doux">{finDecalage > fin ? `Ton programme finira le ${dire(finDecalage, true)}, au lieu du ${dire(fin, true)}.` : "La date de fin ne change pas."}</p>
       {finRepartition ? <>
         <button className="btn-bord" disabled={occupe} onClick={() => lancer("repartir")}>Répartir le retard</button>

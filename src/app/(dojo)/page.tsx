@@ -4,16 +4,18 @@ import { redirect } from "next/navigation";
 import { FeteCeinture } from "@/components/FeteCeinture";
 import { GarderPages } from "@/components/HorsLigne";
 import { MotDuSensei } from "@/components/Kaze";
-import { dire, duree, ecartJours, jourSemaine } from "@/domain/dates";
+import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
-import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif } from "@/server/lecture";
+import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine } from "@/server/lecture";
+import { CEINTURES } from "@/domain/progression/ceintures";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { LigneMission, MoinsDeTemps, Rattrapage } from "./Missions";
+import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison }, { aFeter }, courrier, revue] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null]);
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison }, { aFeter, niveau }, courrier, revue, jours] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine()]);
   const invite = (await cookies()).has("invitation");
   if (!tous.length) redirect("/demarrage");
 
@@ -27,45 +29,64 @@ export default async function Aujourdhui() {
   const reste = aFaire.reduce((t, m) => t + m.minutes, 0);
   const total = reste + faites.reduce((t, m) => t + m.minutes, 0);
   const contexte: Contexte = !aFaire.length && faites.length ? "fini" : retard.length ? "retour" : aFaire.length ? (faites.length ? "milieu" : jourSemaine(jour) === 1 ? "lundi" : "a_faire") : faites.length ? "fini" : "repos";
+  const mot = motDuSensei(contexte, ecartJours("2026-01-01", jour), raison);
   const titre = !actifs.length ? "Aucun objectif actif"
     : aFaire.length ? (faites.length ? <>Encore {duree(reste)} et c'est gagné</> : <>{duree(reste)} pour avancer aujourd'hui</>)
     : faites.length ? `Journée réussie, ${profil.prenom} !` : retard.length ? "On reprend ?" : "Rien de prévu aujourd'hui";
 
+  const salut = { matin: "Bonjour", jour: "Bonjour", soir: "Bonsoir", nuit: "Bonsoir" }[momentDuJour(profil.fuseau)];
+  const jourEnCours = aFaire.length > 0 || faites.length > 0;
+
   return (
-    <>
+    <div className="large flex flex-col gap-4 lg:grid lg:grid-cols-[1.25fr_1fr] lg:items-start lg:gap-6">
       <GarderPages adresses={["/", ...aFaire.map((m) => `/seance/${m.id}`), ...(prochaine ? [`/seance/${prochaine.id}`] : []), "/evolution", "/objectifs"]} etat={`${jour}-${faites.length}`} />
-      <header>
-        <p className="text-doux first-letter:uppercase">{dire(jour)}</p>
-        <h1>{titre}</h1>
+      <header className="lg:col-span-2">
+        <p className="text-doux">{salut} {profil.prenom} · {dire(jour)}</p>
+        <h1 className="lg:text-4xl">{titre}</h1>
       </header>
-      {tous.filter((o) => aFeter.has(o.id)).map((o) => <FeteCeinture key={o.id} id={o.id} objectif={o.nom} niveau={aFeter.get(o.id)!} lien />)}
-      {invite && <Link className="btn-bord" href="/binome">Voir l'invitation reçue</Link>}
-      {courrier && <Link className="carte block border-indigo" href="/binome"><span className="text-sm text-doux">{courrier.prenom} t'a écrit{courrier.nombre > 1 && ` ${courrier.nombre} messages`}</span><span className="block font-bold wrap-anywhere">« {courrier.dernier} »</span></Link>}
-      {actifs.length > 0 && <MotDuSensei>{motDuSensei(contexte, ecartJours("2026-01-01", jour), raison)}</MotDuSensei>}
-      {revue && !revue.note && revue.bilan.minutes > 0 && <Link className="btn-bord" href="/bilan">Voir mon bilan de la semaine</Link>}
-      {rattrapages.map((r) => <Rattrapage key={r.id} {...r} />)}
-      {(aFaire.length > 0 || faites.length > 0) && (
-        <section className="flex flex-col gap-3" aria-label="Missions du jour">
-          <p className="text-sm text-doux">Terminées : {faites.length} sur {faites.length + aFaire.length} · {duree(total)} prévues</p>
-          <ul className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-4">
+        {tous.filter((o) => aFeter.has(o.id)).map((o) => <FeteCeinture key={o.id} id={o.id} objectif={o.nom} niveau={aFeter.get(o.id)!} lien />)}
+        {invite && <Link className="btn-bord" href="/binome">Voir l'invitation reçue</Link>}
+        {courrier && <Link className="carte block border-vent" href="/binome"><span className="text-sm text-doux">{courrier.prenom} t'a écrit{courrier.nombre > 1 && ` ${courrier.nombre} messages`}</span><span className="block font-bold wrap-anywhere">« {courrier.dernier} »</span></Link>}
+        {actifs.length > 0 && (jourEnCours
+          ? <CadranDuJour missions={[...faites, ...aFaire].map((m) => ({ id: m.id, minutes: m.minutes, faite: m.statut === "faite" }))}><p>{mot}</p><p className="text-sm font-bold text-vent">Sensei Kaze</p></CadranDuJour>
+          : <MotDuSensei>{mot}</MotDuSensei>)}
+        {revue && !revue.note && revue.bilan.minutes > 0 && <Link className="btn-bord" href="/bilan">Voir mon bilan de la semaine</Link>}
+        {rattrapages.filter((r) => r.absence).map((r) => <Rattrapage key={r.id} {...r} />)}
+        {jourEnCours && (
+          <ul className="flex flex-col gap-3" aria-label="Missions du jour">
             {[...aFaire, ...faites].map((m, i) => {
               const o = nom(m.goal_id);
               return <LigneMission key={m.id} mission={m} objectif={`${o.icone} ${o.nom}`} unite={o.unite} premiere={i === 0 && m.statut === "a_faire"} />;
             })}
           </ul>
-        </section>
+        )}
+        {aFaire.length > 0 && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
+        {/* La mission du jour passe avant le rattrapage, sauf après une longue absence. */}
+        {rattrapages.filter((r) => !r.absence).map((r) => <Rattrapage key={r.id} {...r} discret={aFaire.length > 0} />)}
+        {!aFaire.length && prochaine && (
+          <section className="carte flex flex-col gap-3">
+            <div><p className="text-sm text-doux">Prochaine mission, {dire(prochaine.date)}</p><h2>{prochaine.titre}</h2></div>
+            <Link className="btn-bord" href={`/seance/${prochaine.id}`}>Prendre de l'avance</Link>
+          </section>
+        )}
+        {!actifs.length && <><p>Tes objectifs sont en pause ou terminés. Ta progression est bien gardée.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></>}
+        {actifs.length > 0 && !aFaire.length && !prochaine && !retard.length && (
+          <section className="carte flex flex-col gap-3"><h2>Toutes tes missions sont faites</h2><p>Valide tes étapes, ou choisis une nouvelle date pour continuer.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></section>
+        )}
+      </div>
+      {actifs.length > 0 && (
+        <div className="flex min-w-0 flex-col gap-4">
+          <Semaine jours={jours} aujourdhui={jour} />
+          <section className="carte"><h2>Mes ceintures</h2>
+            <ul className="divide-y divide-trait">{actifs.map((o) => {
+              const c = CEINTURES[niveau.get(o.id) ?? 0];
+              return <li key={o.id}><Link href={`/evolution?objectif=${o.id}`} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="h-3 w-10 shrink-0 rounded-sm border border-doux" style={{ background: c.couleur }} aria-hidden="true" />
+                <span className="min-w-0 flex-1"><span className="line-clamp-1 font-semibold">{o.nom}</span><span className="block text-sm text-doux">Ceinture {c.nom}</span></span><span aria-hidden="true" className="text-doux">→</span></Link></li>;
+            })}</ul></section>
+        </div>
       )}
-      {aFaire.length > 0 && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
-      {!aFaire.length && prochaine && (
-        <section className="carte flex flex-col gap-3">
-          <div><p className="text-sm text-doux">Prochaine mission, {dire(prochaine.date)}</p><h2>{prochaine.titre}</h2></div>
-          <Link className="btn-bord" href={`/seance/${prochaine.id}`}>Prendre de l'avance</Link>
-        </section>
-      )}
-      {!actifs.length && <><p>Tes objectifs sont en pause ou terminés. Ta progression est bien gardée.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></>}
-      {actifs.length > 0 && !aFaire.length && !prochaine && !retard.length && (
-        <section className="carte flex flex-col gap-3"><h2>Toutes tes missions sont faites</h2><p>Valide tes étapes, ou choisis une nouvelle date pour continuer.</p><Link className="btn" href="/objectifs">Voir mes objectifs</Link></section>
-      )}
-    </>
+    </div>
   );
 }

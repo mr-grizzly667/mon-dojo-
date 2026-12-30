@@ -1,20 +1,23 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Anneau } from "@/components/Anneau";
 import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { duree } from "@/domain/dates";
 import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
+import { Bravo } from "../Bravo";
+import { eveiller, preparerGong, sonner } from "../gong";
 
 const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficile"];
 
 /** On garde des heures, pas un compteur : le temps reste juste même si le téléphone se met en veille. */
 type Chrono = { cumul: number; depart: number | null };
 
-export function Seance({ mission: m, unite, note: noteInitiale, jour }: { mission: Mission; unite: string | null; note: string; jour: string }) {
+export function Seance({ mission: m, unite, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; unite: string | null; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
   const cle = `minuteur-${m.id}`;
-  const router = useRouter();
+  const [bravo, setBravo] = useState<{ attente: boolean; faites: number; suivantes: typeof suivantes }>();
+  const [son, setSon] = useState(true), avant = useRef<number | null>(null);
   const attente = useAttente().find((x) => x.id === m.id);
   const [chrono, setChrono] = useState<Chrono>({ cumul: 0, depart: null });
   const [maintenant, setMaintenant] = useState(0);
@@ -37,11 +40,23 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
   const ecoule = chrono.cumul + (chrono.depart ? Math.max(0, maintenant - chrono.depart) : 0);
   const s = Math.floor(ecoule / 1000);
 
-  if (attente && m.statut !== "faite") return <p className="rounded-xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
+  const cible = m.minutes * 60;
+  useEffect(() => { try { setSon(localStorage.getItem("gong") !== "non"); } catch {} }, []);
+  // L'écran reste allumé pendant l'effort.
+  useEffect(() => (chrono.depart ? eveiller() : undefined), [chrono.depart]);
+  // Un seul gong, au moment où le temps prévu est atteint.
+  useEffect(() => {
+    if (chrono.depart && avant.current !== null && avant.current < cible && s >= cible) sonner(son);
+    avant.current = chrono.depart ? s : null;
+  }, [s, chrono.depart, cible, son]);
+
+  if (bravo) return <Bravo points={m.minutes} {...bravo} />;
+
+  if (attente && m.statut !== "faite") return <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
 
   if (m.statut === "faite") return (
     <>
-      <p className="rounded-xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo !</p>
+      <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo !</p>
       {note && <section className="carte"><h2>Ce que j'ai appris</h2><p className="whitespace-pre-wrap">{note}</p></section>}
       <Message retour={{ erreur }} />
       {m.faite_date === jour && <button className="btn-bord mt-auto" disabled={occupe} onClick={() => demarrer(async () => setErreur((await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." }))).erreur))}>Je ne l'ai pas terminée</button>}
@@ -57,7 +72,7 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
     const r = await terminerOuGarder({ id: m.id, minutes, quantite: m.quantite ? quantite : null, difficulte, note });
     if (r.erreur) return setErreur(r.erreur);
     try { localStorage.removeItem(cle); } catch {}
-    router.push("/");
+    setBravo({ attente: !!r.attente, faites, suivantes });
   });
 
   if (fin) return (
@@ -65,7 +80,8 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
       <label><span className="etiquette">Temps passé, en minutes</span><input className="champ" type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={(e) => setMinutes(Math.round(Number(e.target.value)))} /></label>
       {m.quantite && <label><span className="etiquette">Quantité faite ({unite})</span><input className="champ" type="number" inputMode="decimal" min={0} value={quantite ?? ""} onChange={(e) => setQuantite(e.target.value === "" ? null : Number(e.target.value))} /></label>}
       <fieldset><legend className="etiquette">C'était comment ?</legend>
-        <div className="flex flex-col gap-2">{NIVEAUX.map((n, i) => <label key={n} className="choix"><input type="radio" name="difficulte" className="sr-only" checked={difficulte === i + 1} onChange={() => setDifficulte(i + 1)} />{i + 1}. {n}</label>)}</div></fieldset>
+        <div className="grid grid-cols-5 gap-2">{NIVEAUX.map((n, i) => <label key={n} className="choix min-h-14 text-lg"><input type="radio" name="difficulte" className="sr-only" aria-label={n} checked={difficulte === i + 1} onChange={() => setDifficulte(i + 1)} />{i + 1}</label>)}</div>
+        <p className="mt-1.5 flex justify-between text-sm text-doux" aria-hidden="true">{difficulte ? <span className="mx-auto font-semibold text-encre">{NIVEAUX[difficulte - 1]}</span> : <><span>{NIVEAUX[0]}</span><span>{NIVEAUX[4]}</span></>}</p></fieldset>
       <label><span className="etiquette">Ce que j'ai appris (facultatif)</span><textarea className="champ" rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <Message retour={{ erreur }} />
       <button className="btn" disabled={occupe} onClick={enregistrer}>{occupe ? "Un instant…" : "Enregistrer"}</button>
@@ -76,12 +92,15 @@ export function Seance({ mission: m, unite, note: noteInitiale, jour }: { missio
   return (
     <>
       <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8">
-        <p role="timer" aria-label="Temps écoulé" className="text-7xl font-extrabold tracking-tight tabular-nums">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</p>
-        <p className="text-doux">{s / 60 >= m.minutes ? "Temps prévu atteint. Tu peux terminer !" : `sur ${duree(m.minutes)} prévues`}</p>
+        <Anneau part={s / cible} graduations className={`w-full max-w-72 ${chrono.depart ? "" : "opacity-95"}`}>
+        <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</p>
+        <p className="text-doux">{s / 60 >= m.minutes ? "Temps atteint !" : `sur ${duree(m.minutes)}`}</p></Anneau>
+        <p className="text-center text-doux">{s >= cible ? "Tu peux terminer, ou continuer si l'élan est là." : chrono.depart ? "Une seule chose à la fois. L'écran reste allumé." : s ? "En pause. Respire, puis reprends." : "Prépare ce qu'il te faut, puis lance-toi."}</p>
+        <button className="btn-texte" aria-pressed={son} onClick={() => { const v = !son; setSon(v); try { localStorage.setItem("gong", v ? "oui" : "non"); } catch {} }}>Gong à la fin : {son ? "oui" : "non"}</button>
       </div>
-      <button className="btn min-h-16 text-lg" onClick={() => regler(chrono.depart ? { cumul: ecoule, depart: null } : { cumul: ecoule, depart: Date.now() })}>{chrono.depart ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
-      <button className="btn-bord" onClick={terminer}>J'ai terminé</button>
-      <ModifierMission mission={m} jour={jour} />
+      <button className={s >= cible ? "btn-bord" : "btn min-h-16 text-lg"} onClick={() => { preparerGong(); regler(chrono.depart ? { cumul: ecoule, depart: null } : { cumul: ecoule, depart: Date.now() }); }}>{chrono.depart ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
+      <button className={s >= cible ? "btn min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
+      {!chrono.depart && <ModifierMission mission={m} jour={jour} />}
     </>
   );
 }

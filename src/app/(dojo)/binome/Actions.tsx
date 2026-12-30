@@ -30,7 +30,7 @@ export function Inviter({ invitation }: { invitation: { code: string; fin: strin
   return (
     <>
       <p>Ton code, valable jusqu'au {invitation.fin} :</p>
-      <p className="rounded-xl bg-teinte py-3 text-center text-2xl font-extrabold tracking-widest">{invitation.code.slice(0, 5)}-{invitation.code.slice(5)}</p>
+      <p className="rounded-2xl bg-teinte py-3 text-center text-2xl font-extrabold tracking-widest">{invitation.code.slice(0, 5)}-{invitation.code.slice(5)}</p>
       <button className="btn" onClick={envoyer}>Envoyer le lien</button>
       <button className="btn-bord" onClick={copier}>Copier le lien</button>
       {info && <p role="status" className="wrap-anywhere">{info}</p>}
@@ -44,7 +44,7 @@ export function Accepter({ code, prenom }: { code: string; prenom: string }) {
   const { occupe, retour, lancer } = useAction(), router = useRouter();
   const fermer = () => { oublierInvitation(); router.replace("/binome"); router.refresh(); };
   return (
-    <section className="carte arrive flex flex-col gap-3 border-2 border-indigo">
+    <section className="carte arrive flex flex-col gap-3 border-2 border-vent">
       <h2>{prenom} t'invite à avancer à deux</h2>
       <p>Vous verrez seulement les objectifs que chacun choisit de partager. Rien n'est partagé au départ.</p>
       <Message retour={retour} />
@@ -104,8 +104,8 @@ export function Partage({ id, nom, partage, programme, prenom }: { id: string; n
   const ligne = "flex min-h-12 cursor-pointer items-center gap-3";
   return (
     <li className="py-2">
-      <label className={`${ligne} font-semibold`}><input type="checkbox" className="size-6 shrink-0 accent-indigo" checked={partage} disabled={occupe} onChange={(e) => { const v = e.target.checked; lancer(() => partager(id, v, false)); }} /><span className="wrap-anywhere">{nom}</span></label>
-      {partage && <label className={`${ligne} pl-9 text-sm`}><input type="checkbox" className="size-6 shrink-0 accent-indigo" checked={programme} disabled={occupe} onChange={(e) => { const v = e.target.checked; lancer(() => partager(id, true, v)); }} />{prenom} peut copier mon programme</label>}
+      <label className={`${ligne} font-semibold`}><input type="checkbox" className="size-6 shrink-0 accent-vent" checked={partage} disabled={occupe} onChange={(e) => { const v = e.target.checked; lancer(() => partager(id, v, false)); }} /><span className="wrap-anywhere">{nom}</span></label>
+      {partage && <label className={`${ligne} pl-9 text-sm`}><input type="checkbox" className="size-6 shrink-0 accent-vent" checked={programme} disabled={occupe} onChange={(e) => { const v = e.target.checked; lancer(() => partager(id, true, v)); }} />{prenom} peut copier mon programme</label>}
       <Message retour={retour} />
     </li>
   );
@@ -146,7 +146,7 @@ export function Gerer({ prenom }: { prenom: string }) {
         {vue === "signaler" && <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const b = bloquer.current!.checked; lancer(() => signaler(motif, b), () => { setMotif(""); setVue(""); }); }}>
           <div><label className="etiquette" htmlFor="motif">Que s'est-il passé ?</label><textarea id="motif" className="champ" rows={3} maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} required /></div>
           <p className="text-sm text-doux">Le responsable de l'app recevra ton texte et vos 30 derniers messages. {prenom} n'en saura rien.</p>
-          <label className="flex min-h-12 items-center gap-3"><input ref={bloquer} type="checkbox" className="size-6 accent-indigo" />Bloquer aussi {prenom}</label>
+          <label className="flex min-h-12 items-center gap-3"><input ref={bloquer} type="checkbox" className="size-6 accent-vent" />Bloquer aussi {prenom}</label>
           <button className="btn" disabled={occupe}>Envoyer le signalement</button>
           <button type="button" className="btn-bord" onClick={() => setVue("")}>Annuler</button></form>}
       </div>
