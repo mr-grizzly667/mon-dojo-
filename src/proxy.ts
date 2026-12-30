@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = /^\/(connexion|inscription|mot-de-passe|auth)(\/|$)/;
+const PUBLIC = /^\/(connexion|inscription|mot-de-passe|auth|invitation)(\/|$)/;
 
 /** Prolonge la session et protège les pages privées. */
 export async function proxy(req: NextRequest) {

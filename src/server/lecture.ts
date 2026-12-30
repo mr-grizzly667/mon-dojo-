@@ -2,7 +2,7 @@ import "server-only";
 import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
 import type { Pause } from "@/domain/progression/evolution";
-import type { Ceinture, Etape, Mission, Modele, Objectif } from "./types";
+import type { Binome, Ceinture, Etape, Mission, Modele, Objectif } from "./types";
 
 export const COL_OBJECTIF = "id,nom,icone,couleur,resultat,date_cible,suivi,unite,quantite_seance,statut,termine_le";
 export const COL_MISSION = "id,goal_id,step_id,date,position,titre,minutes,quantite,statut,faite_date,origine";
@@ -86,6 +86,29 @@ export async function historique(id: string) {
     sb.from("goal_pauses").select("debut,fin").eq("goal_id", id).order("debut"),
   ]);
   return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses) };
+}
+
+/** Ce que ton binôme a choisi de partager, ou null si tu n'en as pas. */
+export async function binome() {
+  const { sb } = await moi();
+  return lu<Binome | null>(await sb.rpc("vue_binome"));
+}
+export async function invitation() {
+  const { sb } = await moi();
+  return lu<{ code: string; expire_le: string } | null>(await sb.rpc("mon_invitation"));
+}
+export async function apercuInvitation(code: string) {
+  const { sb } = await moi();
+  const { data } = await sb.rpc("apercu_invitation", { p_code: code });
+  return (data as string | null) ?? null;
+}
+export async function nonLus() {
+  const { sb } = await moi();
+  return lu<{ prenom: string; nombre: number; dernier: string } | null>(await sb.rpc("messages_non_lus"));
+}
+export async function blocages() {
+  const { sb } = await moi();
+  return lu<{ bloque_id: string; prenom: string }[]>(await sb.from("blocks").select("bloque_id,prenom").order("prenom"));
 }
 
 /** Plus haute ceinture obtenue pour chaque objectif, et celles qui restent à fêter. */

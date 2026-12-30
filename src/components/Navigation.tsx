@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Binôme s'ajoutera ici à l'étape e.
-const LIENS = [["/", "Aujourd'hui"], ["/objectifs", "Objectifs"], ["/evolution", "Évolution"], ["/profil", "Profil"]] as const;
+const LIENS = [["/", "Aujourd'hui"], ["/objectifs", "Objectifs"], ["/evolution", "Évolution"], ["/binome", "Binôme"], ["/profil", "Profil"]] as const;
 
 export function Navigation() {
   const chemin = usePathname();
@@ -15,7 +14,7 @@ export function Navigation() {
           return (
             <li key={href} className="flex-1">
               <Link href={href} aria-current={ici ? "page" : undefined}
-                className={`flex min-h-14 items-center justify-center border-t-4 text-sm ${ici ? "border-indigo font-extrabold text-indigo" : "border-transparent text-doux"}`}>{nom}</Link>
+                className={`flex min-h-14 items-center justify-center border-t-4 text-[.8rem] ${ici ? "border-indigo font-extrabold text-indigo" : "border-transparent text-doux"}`}>{nom}</Link>
             </li>
           );
         })}

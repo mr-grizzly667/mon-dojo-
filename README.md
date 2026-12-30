@@ -1,6 +1,6 @@
 # Mon Dojo
 
-Étapes a, b, c et d : compte, démarrage, objectifs, missions du jour, évolution, ceintures, import par texte collé, PDF, Word, Excel, CSV ou TXT (10 Mo maximum).
+Étapes a à e : compte, démarrage, objectifs, missions du jour, évolution, ceintures, binôme, import par texte collé, PDF, Word, Excel, CSV ou TXT (10 Mo maximum).
 
 ## 1. Essayer tout de suite, sans compte Supabase
 
@@ -20,7 +20,7 @@ Le mode démo n'envoie aucun e-mail. Il ne doit jamais être mis en ligne. `Ctrl
 ## 2. Utiliser le vrai Supabase
 
 1. Crée un projet sur https://supabase.com et garde le mot de passe de la base en lieu sûr.
-2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql` et `0005_progression.sql`, dans cet ordre et une seule fois chacun. Si les 4 premiers sont déjà en place, exécute seulement le cinquième, **avant** de mettre en ligne le code de l'étape d.
+2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql`, `0005_progression.sql` et `0006_binome.sql`, dans cet ordre et une seule fois chacun. Pour une mise à jour, exécute seulement les nouveaux fichiers, **avant** de mettre le code en ligne.
 3. Dans **Authentication > URL Configuration**, mets `http://localhost:3000` comme Site URL et ajoute `http://localhost:3000/**` aux Redirect URLs.
 4. Copie `.env.example` sous le nom `.env.local`. Remplis l'adresse du projet et la clé **publishable**. N'y mets jamais la clé secrète.
 5. Lance `npm run dev`.
@@ -74,6 +74,19 @@ Chapitre 3 : La TVA
 - Ouvre « Évolution » : série, avance ou retard, calendrier du mois et temps par semaine.
 - Laisse passer un jour prévu : le joker protège ta série une fois par semaine.
 - Dans la page de l'objectif, crée une carte à partager, avec ou sans le nom de l'objectif.
+
+### Binôme
+
+`npm run essai` lance l'app sur une base jetable avec deux comptes : `awa@exemple.test` et `koffi@exemple.test`, mot de passe `essai-dojo-1`.
+Ouvre `http://awa.localhost:3000` et `http://koffi.localhost:3000` pour jouer les deux personnes à la fois.
+
+- Avec Awa, crée une invitation. Ouvre le lien avec Koffi, puis accepte.
+- Rien n'est partagé au départ : coche un objectif de chaque côté.
+- Envoie un encouragement : il apparaît sur l'accueil de l'autre, et dans la discussion en 20 secondes au plus.
+- Permets la copie du programme : l'autre peut le suivre à partir d'aujourd'hui.
+- Bloque l'autre personne : elle ne peut plus t'inviter.
+
+Les signalements se lisent dans Supabase, table `reports`.
 
 ## 5. Où trouver quoi
 

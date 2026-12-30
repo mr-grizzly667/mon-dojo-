@@ -17,3 +17,14 @@ export type Modele = {
 };
 export type Ceinture = { niveau: number; obtenue_le: string; fetee: boolean };
 export type Retour = { erreur?: string; ok?: string };
+/** Vue limitée de l'autre : ni raison, ni notes, ni titres de missions. */
+export type ObjectifPartage = {
+  id: string; nom: string; icone: string; statut: Statut; programme: boolean; niveau: number;
+  horaire: { jour: number; minutes: number }[]; etapes: { id: string; titre: string; validee_le: string | null }[];
+  missions: { step_id: string | null; date: string; minutes: number; statut: "a_faire" | "faite"; faite_date: string | null }[];
+  seances: { date: string; minutes: number }[]; manques: string[]; pauses: { debut: string; fin: string | null }[];
+};
+export type Binome = {
+  depuis: string; prenom: string; jour: string; partages: { goal_id: string; programme: boolean }[]; objectifs: ObjectifPartage[];
+  messages: { id: string; moi: boolean; type: "encouragement" | "message"; texte: string; cree_le: string }[];
+};
