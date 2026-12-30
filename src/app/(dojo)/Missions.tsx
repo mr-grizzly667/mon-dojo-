@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Message } from "@/components/Message";
 import { dire, duree } from "@/domain/dates";
 import { alleger } from "@/domain/planification/alleger";
-import { annulerMission, rattraper, reporter, terminerMission } from "@/server/actions";
+import { annulerMission, rattraper, reporter, reprendreDoucement, terminerMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 
 export function LigneMission({ mission: m, objectif, unite, premiere }: { mission: Mission; objectif: string; unite: string | null; premiere: boolean }) {
@@ -35,8 +35,8 @@ export function LigneMission({ mission: m, objectif, unite, premiere }: { missio
   );
 }
 
-export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition }: {
-  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null;
+export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartition, absence }: {
+  id: string; objectif: string; nombre: number; fin: string; finDecalage: string; finRepartition: string | null; absence: boolean;
 }) {
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
@@ -44,7 +44,10 @@ export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartit
   return (
     <section className="carte flex flex-col gap-3 border-2 border-indigo">
       <div><p className="text-sm text-doux">{objectif}</p><h2>{nombre > 1 ? `${nombre} missions t'attendent` : "Une mission t'attend"}</h2></div>
-      <button className="btn" disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
+      {absence && <>
+        <button className="btn" disabled={occupe} onClick={() => demarrer(async () => setErreur((await reprendreDoucement(id)).erreur))}>Reprendre avec 12 minutes</button>
+        <p className="text-sm text-doux">Une seule petite mission aujourd'hui. Ton programme reprend au prochain jour prévu.</p></>}
+      <button className={absence ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
       <p className="text-sm text-doux">{finDecalage > fin ? `Ton programme finira le ${dire(finDecalage, true)}, au lieu du ${dire(fin, true)}.` : "La date de fin ne change pas."}</p>
       {finRepartition ? <>
         <button className="btn-bord" disabled={occupe} onClick={() => lancer("repartir")}>Répartir le retard</button>

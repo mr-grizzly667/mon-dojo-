@@ -1,4 +1,6 @@
 import "server-only";
+import { ajouterJours } from "@/domain/dates";
+import { calculerBilan, semaineDuBilan } from "@/domain/progression/bilan";
 import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
 import type { Pause } from "@/domain/progression/evolution";
@@ -86,6 +88,16 @@ export async function historique(id: string) {
     sb.from("goal_pauses").select("debut,fin").eq("goal_id", id).order("debut"),
   ]);
   return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses) };
+}
+
+/** Le bilan de la semaine et la réponse déjà donnée. */
+export async function bilanSemaine() {
+  const { sb, jour } = await moi(), semaine = semaineDuBilan(jour);
+  const [seances, note] = await Promise.all([
+    toutes<{ goal_id: string; date: string; minutes: number }>((de, a) => sb.from("sessions").select("goal_id,date,minutes").gte("date", ajouterJours(semaine, -7)).lt("date", ajouterJours(semaine, 7)).order("id").range(de, a)),
+    sb.from("weekly_reviews").select("ressenti,note").eq("semaine", semaine).maybeSingle(),
+  ]);
+  return { semaine, bilan: calculerBilan(seances, semaine), note: lu<{ ressenti: "facile" | "juste" | "dur"; note: string } | null>(note) };
 }
 
 /** Ce que ton binôme a choisi de partager, ou null si tu n'en as pas. */

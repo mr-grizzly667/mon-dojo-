@@ -53,6 +53,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       <section className="carte flex flex-col gap-3">
         <div><h3>Pourquoi c'est important</h3><p>« {o.raison} »</p></div>
         <div><h3>Résultat attendu</h3><p>{o.resultat}</p></div>
+        {o.statut === "actif" && <Link className="btn-texte order-last -ml-3 self-start" href="/rappels">Choisir l'heure du rappel</Link>}
         <div><h3>Rythme</h3><p>{o.horaire.length === 7 ? "Tous les jours" : o.horaire.map((h) => NOMS_JOURS[h.jour - 1].toLowerCase()).join(", ")}, {duree(o.horaire[0]?.minutes ?? 0)} par jour</p></div>
       </section>
 

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = /^\/(connexion|inscription|mot-de-passe|auth|invitation)(\/|$)/;
+const PUBLIC = /^\/(connexion|inscription|mot-de-passe|auth|invitation|api\/rappels)(\/|$)/;
 
 /** Prolonge la session et protège les pages privées. */
 export async function proxy(req: NextRequest) {
@@ -25,4 +25,4 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/|manifest.webmanifest|.*\\.(?:svg|png|ico|csv)$).*)"] };
+export const config = { matcher: ["/((?!_next/|manifest.webmanifest|sw.js|.*\\.(?:svg|png|ico|csv)$).*)"] };

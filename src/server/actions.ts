@@ -299,6 +299,20 @@ export async function rattraper(goalId: string, mode: "decaler" | "repartir"): P
   return {};
 }
 
+/** Après une absence : une mission de 12 minutes aujourd'hui, et la suite reprend au prochain jour prévu. */
+export async function reprendreDoucement(goalId: string): Promise<Retour> {
+  if (!uuid.safeParse(goalId).success) return { erreur: RATE };
+  const { sb, jour } = await moi(), o = await objectif(goalId);
+  if (o?.statut !== "actif") return { erreur: "Cet objectif n'est plus actif." };
+  const suivante = o.missions.filter((m) => m.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date) || a.position - b.position)[0];
+  if (!suivante) return { erreur: "Toutes tes missions sont déjà faites." };
+  const { data, error } = await sb.rpc("creer_reprise", { p_goal: goalId, p_date: jour, p_titre: `12 minutes pour reprendre : ${suivante.titre}`.slice(0, 500), p_minutes: 12 });
+  if (error) return { erreur: traduire(error) };
+  const souci = await repousser(goalId, ajouterJours(jour, 1), [data]);
+  revalidatePath("/", "layout");
+  return souci ? { erreur: souci } : {};
+}
+
 export async function modifierMission(id: string, donnees: { titre: string; minutes: number; date: string }): Promise<Retour> {
   const r = z.object({
     titre: z.string().trim().min(1, "Donne un titre à la mission.").max(500, "Ce titre est trop long."),

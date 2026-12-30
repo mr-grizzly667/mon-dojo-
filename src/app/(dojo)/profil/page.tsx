@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ChoixFuseau } from "@/components/ChoixFuseau";
+import { Deconnexion } from "@/components/Deconnexion";
 import { Champ, Formulaire } from "@/components/Formulaire";
-import { deconnecter, enregistrerProfil } from "@/server/compte";
+import { enregistrerProfil } from "@/server/compte";
 import { moi } from "@/server/supabase";
 
 export const metadata: Metadata = { title: "Profil" };
@@ -19,7 +21,8 @@ export default async function Profil() {
             <label key={v} className="choix"><input type="radio" name="theme" value={v} className="sr-only" defaultChecked={profil.theme === v} />{n}</label>)}</div>
         </fieldset>
       </Formulaire>
-      <form action={deconnecter}><button className="btn-bord w-full">Me déconnecter</button></form>
+      <Link className="btn-bord" href="/rappels">Régler mes rappels</Link>
+      <Deconnexion />
     </>
   );
 }
