@@ -13,6 +13,13 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   await page.getByRole("button", { name: "Partir de zéro" }).click();
   await page.getByRole("button", { name: "Valider et commencer" }).click();
   await page.waitForURL((u) => u.pathname !== "/demarrage");
+  // La première page : une mission, un bouton, et la fête quand elle est faite.
+  await page.goto("/"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("10 min et ta journée est gagnée");
+  const commencer = page.getByRole("link", { name: "Commencer", exact: true }); await expect(commencer).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Ta série commence ici")).toBeVisible();
+  await page.getByRole("button", { name: "C'est déjà fait" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée réussie, Fatou !"); await expect(commencer).toHaveCount(0);
+  await expect(page.getByText("jour actif : c'est parti")).toBeVisible();
   await page.goto("/objectifs"); await expect(page.getByText("Courir 5 km sans m'arrêter")).toBeVisible();
 
   await page.goto("/projets/nouveau");

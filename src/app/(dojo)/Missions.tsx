@@ -3,63 +3,97 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { retirerAttente, terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
+import { Petales } from "@/components/Petales";
 import { dire, duree } from "@/domain/dates";
 import { guider, titreVague } from "@/domain/motivation/guide";
+import { presenter } from "@/domain/motivation/titre";
 import { alleger } from "@/domain/planification/alleger";
 import { annulerMission, rattraper, reporter, reprendreDoucement } from "@/server/actions";
 import type { Mission } from "@/server/types";
 
 export type LigneDuJour = { mission: Mission; objectif: string; icone: string; unite: string | null; etape: { rang: number; total: number; titre: string; critere: string } | null };
 
-/** La journée dans l'ordre : ce qu'il faut faire maintenant, ce qui vient ensuite, ce qui est fini. */
+const estFinie = (l: LigneDuJour, attente: { id: string }[]) => l.mission.statut === "faite" || attente.some((x) => x.id === l.mission.id);
+
+/** Coche ou décoche une mission, même sans réseau. */
+function useCocher(m: Mission) {
+  const [occupe, demarrer] = useTransition(), [erreur, setErreur] = useState<string>();
+  const enAttente = useAttente().some((x) => x.id === m.id), faite = m.statut === "faite" || enAttente;
+  const cocher = (reussi?: () => void) => demarrer(async () => {
+    if (enAttente && m.statut !== "faite") return retirerAttente([m.id]);
+    const r = faite ? await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." })) : await terminerOuGarder({ id: m.id, minutes: m.minutes, quantite: m.quantite, difficulte: null, note: "" });
+    setErreur(r.erreur);
+    if (!r.erreur && !faite) reussi?.();
+  });
+  return { occupe, erreur, faite, cocher };
+}
+
+/** La seule chose à faire maintenant : un titre, un bouton, une méthode. */
+export function MissionVedette({ lignes }: { lignes: LigneDuJour[] }) {
+  const attente = useAttente(), [fete, setFete] = useState(false), restent = lignes.filter((l) => !estFinie(l, attente));
+  if (!restent.length) return fete ? <Petales /> : null;
+  return <Vedette key={restent[0].mission.id} {...restent[0]} finir={() => { if (restent.length === 1) setFete(true); }} />;
+}
+
+function Vedette({ mission: m, objectif, icone, unite, etape, finir }: LigneDuJour & { finir: () => void }) {
+  const { occupe, erreur, cocher } = useCocher(m), { titre, detail } = presenter(m.titre), vague = titreVague(m.titre);
+  // Un but écrit par la personne vaut d'être rappelé ; celui rempli tout seul à l'import n'apprend rien.
+  const but = etape?.critere && !etape.critere.startsWith("J'ai terminé et compris") ? etape.critere : null;
+  return (
+    <section className="carte arrive grid gap-6 border-2 border-vent p-6 lg:grid-cols-[1.45fr_1fr] lg:gap-10 lg:p-8" aria-labelledby="mission-du-jour">
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex items-center justify-between gap-3"><p className="font-bold text-vent">Ta mission</p><p className="rounded-full bg-teinte px-4 py-1.5 font-bold whitespace-nowrap tabular-nums">{duree(m.minutes)}</p></div>
+        <div className="flex flex-col gap-2">
+          <h2 id="mission-du-jour" className="text-2xl leading-tight text-balance wrap-anywhere lg:text-[2rem]">{titre}</h2>
+          {detail && <p className="line-clamp-2 text-doux wrap-anywhere">{detail}</p>}
+          <p className="text-sm text-doux wrap-anywhere">{icone} {objectif}{etape && ` · Étape ${etape.rang} sur ${etape.total}`}{m.quantite && ` · ${m.quantite} ${unite ?? ""}`}</p>
+          {(vague || detail) && <p className="text-sm">{vague ? "Ce titre ne dit pas encore quoi faire." : "Ce texte est long pour une mission."} <Link className="font-semibold underline underline-offset-4" href={`/seance/${m.id}?modifier=1`}>{vague ? "Le préciser" : "Le raccourcir"}</Link></p>}
+        </div>
+        <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Link href={`/seance/${m.id}`} className="btn min-h-15 text-lg sm:px-10">Commencer</Link>
+          <button className="btn-texte" disabled={occupe} onClick={() => cocher(finir)}>{occupe ? "Un instant…" : "C'est déjà fait"}</button>
+        </div>
+        {erreur && <Message retour={{ erreur }} />}
+      </div>
+      <div className="min-w-0 border-t border-trait pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+        <h3 className="mb-4">Comment t'y prendre</h3>
+        <ol>{guider(m.titre, m.minutes, icone).map((t, i, l) => (
+          <li key={i} className={`relative flex gap-4 ${i < l.length - 1 ? "pb-5" : ""}`}>
+            {i < l.length - 1 && <span className="absolute top-7 bottom-0 left-3.5 w-px bg-vent opacity-40" aria-hidden="true" />}
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-teinte text-sm font-bold text-vent" aria-hidden="true">{i + 1}</span>
+            <span><span className="block text-sm font-bold text-vent">{duree(t.minutes)}</span>{t.texte}</span></li>))}</ol>
+        {but && <p className="mt-5 text-sm text-doux wrap-anywhere">Ton but : {but}</p>}
+      </div>
+    </section>
+  );
+}
+
+/** Le reste de la journée : ce qui vient ensuite, puis ce qui est fini. */
 export function MissionsDuJour({ lignes }: { lignes: LigneDuJour[] }) {
-  const attente = useAttente();
-  const finie = (l: LigneDuJour) => l.mission.statut === "faite" || attente.some((x) => x.id === l.mission.id);
-  const [maintenant, ...ensuite] = lignes.filter((l) => !finie(l)), finies = lignes.filter(finie);
+  const attente = useAttente(), ensuite = lignes.filter((l) => !estFinie(l, attente)).slice(1), finies = lignes.filter((l) => estFinie(l, attente));
   return (
     <>
-      {maintenant && <section className="flex flex-col gap-2"><h2>À faire maintenant</h2><ul><LigneMission key={maintenant.mission.id} {...maintenant} vedette /></ul></section>}
       {ensuite.length > 0 && <section className="flex flex-col gap-2"><h2>Ensuite</h2><ul className="flex flex-col gap-3">{ensuite.map((l) => <LigneMission key={l.mission.id} {...l} />)}</ul></section>}
       {finies.length > 0 && <section className="flex flex-col gap-2"><h2>C'est fait</h2><ul className="flex flex-col gap-3">{finies.map((l) => <LigneMission key={l.mission.id} {...l} />)}</ul></section>}
     </>
   );
 }
 
-function LigneMission({ mission: m, objectif, icone, unite, etape, vedette }: LigneDuJour & { vedette?: boolean }) {
-  const [occupe, demarrer] = useTransition();
-  const [erreur, setErreur] = useState<string>();
-  const enAttente = useAttente().some((x) => x.id === m.id);
-  const faite = m.statut === "faite" || enAttente;
-  const cocher = () => demarrer(async () => {
-    if (enAttente && m.statut !== "faite") return retirerAttente([m.id]);
-    const r = faite ? await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." })) : await terminerOuGarder({ id: m.id, minutes: m.minutes, quantite: m.quantite, difficulte: null, note: "" });
-    setErreur(r.erreur);
-  });
-  // Pendant l'envoi, la case montre déjà le résultat attendu.
-  const cochee = occupe ? !faite : faite, vague = titreVague(m.titre);
+function LigneMission({ mission: m, objectif, icone, unite }: LigneDuJour) {
+  const { occupe, erreur, faite, cocher } = useCocher(m), { titre } = presenter(m.titre);
+  const cochee = occupe ? !faite : faite; // pendant l'envoi, la case montre déjà le résultat attendu
   return (
-    <li className={`carte flex flex-col gap-4 ${vedette ? "border-2 border-vent" : ""}`}>
+    <li className="carte flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <button onClick={cocher} disabled={occupe} aria-pressed={cochee} aria-label={`${cochee ? "Décocher" : "Cocher"} : ${m.titre}`}
+        <button onClick={() => cocher()} disabled={occupe} aria-pressed={cochee} aria-label={`${cochee ? "Décocher" : "Cocher"} : ${titre}`}
           className="-m-2 grid size-14 shrink-0 place-items-center disabled:opacity-100">
           <span className={`grid size-9 place-items-center rounded-full border-2 text-lg font-extrabold ${cochee ? "arrive border-vent bg-vent text-sur" : "border-doux"}`}>{cochee && "✓"}</span>
         </button>
         <Link href={`/seance/${m.id}`} className="min-w-0 flex-1 py-1">
-          <h3 className={`wrap-anywhere ${cochee ? "text-doux line-through" : vedette ? "text-xl leading-snug" : ""}`}>{m.titre}</h3>
+          <h3 className={`wrap-anywhere ${cochee ? "text-doux line-through" : ""}`}>{titre}</h3>
           <p className="text-sm text-doux">{icone} {objectif} · {duree(m.minutes)}{m.quantite && ` · ${m.quantite} ${unite ?? ""}`}</p>
         </Link>
       </div>
-      {vedette && !cochee && <>
-        {etape && <div className="rounded-2xl bg-teinte px-4 py-3">
-          <p className="font-semibold wrap-anywhere">Étape {etape.rang} sur {etape.total} : {etape.titre}</p>
-          {etape.critere && <p className="text-sm wrap-anywhere">Ton but : {etape.critere}</p>}
-        </div>}
-        {vague && <p className="text-sm">Ce titre ne dit pas encore quoi faire. <Link className="font-semibold underline underline-offset-4" href={`/seance/${m.id}?modifier=1`}>Le préciser</Link></p>}
-        <div><h4 className="mb-2 font-bold">Comment t'y prendre</h4>
-          <ol className="flex flex-col gap-2">{guider(m.titre, m.minutes, icone).map((t, i) => (
-            <li key={i} className="flex items-baseline gap-3"><span className="w-16 shrink-0 text-sm font-bold whitespace-nowrap text-vent">{duree(t.minutes)}</span><span>{t.texte}</span></li>))}</ol></div>
-        <Link href={`/seance/${m.id}`} className="btn">Commencer</Link>
-      </>}
       {erreur && <Message retour={{ erreur }} />}
     </li>
   );
@@ -71,19 +105,24 @@ export function Rattrapage({ id, objectif, nombre, fin, finDecalage, finRepartit
   const [occupe, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
   const lancer = (mode: "decaler" | "repartir") => demarrer(async () => setErreur((await rattraper(id, mode)).erreur));
+  const faire = premiere && <Link className={absence || discret ? "btn-bord" : "btn"} href={`/seance/${premiere.id}`}><span className="line-clamp-2">La faire maintenant : {presenter(premiere.titre).titre} · {duree(premiere.minutes)}</span></Link>;
   return (
     <section className={`carte flex flex-col gap-3 ${discret ? "" : "border-2 border-vent"}`}>
       <div><p className="text-sm text-doux">{objectif}</p><h2>{nombre > 1 ? `${nombre} missions t'attendent` : "Une mission t'attend"}</h2></div>
-      {absence && <>
-        <button className="btn" disabled={occupe} onClick={() => demarrer(async () => setErreur((await reprendreDoucement(id)).erreur))}>Reprendre avec 12 minutes</button>
-        <p className="text-sm text-doux">Une seule petite mission aujourd'hui. Ton programme reprend au prochain jour prévu.</p></>}
-      {premiere && <Link className={absence || discret ? "btn-bord" : "btn"} href={`/seance/${premiere.id}`}><span className="line-clamp-2">La faire maintenant : {premiere.titre} · {duree(premiere.minutes)}</span></Link>}
-      <button className={absence || discret || premiere ? "btn-bord" : "btn"} disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
-      <p className="text-sm text-doux">{finDecalage > fin ? `Ton programme finira le ${dire(finDecalage, true)}, au lieu du ${dire(fin, true)}.` : "La date de fin ne change pas."}</p>
-      {finRepartition ? <>
-        <button className="btn-bord" disabled={occupe} onClick={() => lancer("repartir")}>Répartir le retard</button>
-        <p className="text-sm text-doux">Le retard se glisse dans tes places libres jusqu'au {dire(finRepartition, true)}. Le reste ne bouge pas.</p>
-      </> : <p className="text-sm text-doux">Tes prochains jours sont déjà remplis : répartir le retard dépasserait ton temps par jour.</p>}
+      {absence ? <>
+        <button className="btn sm:self-start sm:px-10" disabled={occupe} onClick={() => demarrer(async () => setErreur((await reprendreDoucement(id)).erreur))}>Reprendre avec 12 minutes</button>
+        <p className="text-sm text-doux">Une seule petite mission aujourd'hui. Ton programme reprend au prochain jour prévu.</p></> : faire}
+      {/* Un seul geste en avant. Les autres choix restent à portée, sans encombrer. */}
+      <details><summary className="min-h-11 content-center font-semibold text-vent">{absence ? "Reprendre autrement" : "Changer les dates"}</summary>
+        <div className="flex flex-col gap-3 pt-2">
+          {absence && faire}
+          <button className="btn-bord" disabled={occupe} onClick={() => lancer("decaler")}>Décaler la suite</button>
+          <p className="text-sm text-doux">{finDecalage > fin ? `Ton programme finira le ${dire(finDecalage, true)}, au lieu du ${dire(fin, true)}.` : "La date de fin ne change pas."}</p>
+          {finRepartition ? <>
+            <button className="btn-bord" disabled={occupe} onClick={() => lancer("repartir")}>Répartir le retard</button>
+            <p className="text-sm text-doux">Le retard se glisse dans tes places libres jusqu'au {dire(finRepartition, true)}. Le reste ne bouge pas.</p>
+          </> : <p className="text-sm text-doux">Tes prochains jours sont déjà remplis : répartir le retard dépasserait ton temps par jour.</p>}
+        </div></details>
       {erreur && <Message retour={{ erreur }} />}
     </section>
   );
@@ -103,8 +142,8 @@ export function MoinsDeTemps({ missions }: { missions: { id: string; titre: stri
           <label key={m} className="choix px-1"><input type="radio" name="dispo" className="sr-only" checked={minutes === m} onChange={() => setMinutes(m)} />{m ? duree(m) : "Aucun"}</label>)}</div>
       </fieldset>
       {choix && (choix.reporter.length ? <>
-        <div><h3>À reporter</h3><ul className="list-disc pl-5">{choix.reporter.map((m) => <li key={m.id}>{m.titre} ({duree(m.minutes)})</li>)}</ul></div>
-        {choix.garder.length > 0 && <div><h3>À garder</h3><ul className="list-disc pl-5">{choix.garder.map((m) => <li key={m.id}>{m.titre} ({duree(m.minutes)})</li>)}</ul></div>}
+        <div><h3>À reporter</h3><ul className="list-disc pl-5">{choix.reporter.map((m) => <li key={m.id}>{presenter(m.titre).titre} ({duree(m.minutes)})</li>)}</ul></div>
+        {choix.garder.length > 0 && <div><h3>À garder</h3><ul className="list-disc pl-5">{choix.garder.map((m) => <li key={m.id}>{presenter(m.titre).titre} ({duree(m.minutes)})</li>)}</ul></div>}
         <button className="btn" disabled={occupe} onClick={() => demarrer(async () => { const r = await reporter(minutes!); if (r.erreur) setErreur(r.erreur); else { setOuvert(false); setMinutes(undefined); } })}>{occupe ? "Un instant…" : "Reporter au prochain jour prévu"}</button>
       </> : <p>Tout tient dans ce temps. Rien à reporter !</p>)}
       <Message retour={{ erreur }} />

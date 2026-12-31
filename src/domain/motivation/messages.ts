@@ -37,7 +37,7 @@ export type Contexte = keyof typeof MESSAGES;
 
 /** Même message toute la journée ; la raison personnelle revient de temps en temps. */
 export function motDuSensei(contexte: Contexte, graine: number, raison?: string | null) {
-  if (raison && (contexte === "a_faire" || contexte === "retour") && graine % 4 === 0) return `Souviens-toi pourquoi tu es là : « ${raison} »`;
+  if (raison && (contexte === "a_faire" || contexte === "retour") && graine % 4 === 0) return `Souviens-toi pourquoi tu es là : «\u00a0${raison}\u00a0»`;
   const liste = MESSAGES[contexte];
   return liste[Math.abs(graine) % liste.length];
 }
