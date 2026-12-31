@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculerCeinture, niveauEtape } from "@/domain/progression/ceintures";
+import { calculerCeinture, niveauEtape, prevoir } from "@/domain/progression/ceintures";
 import { calculerEvolution, calculerSerie, joursDuMois, moisVoisin } from "@/domain/progression/evolution";
 
 // Lundi 4 janvier 2027. m(prévu, fait)
@@ -76,6 +76,14 @@ describe("ceintures", () => {
   });
   it("une étape sans mission demande seulement son critère", () => {
     expect(calculerCeinture(etapes(1, 1), []).niveau).toBe(6);
+  });
+  it("dit ce qui reste, en minutes, en missions et en date", () => {
+    const a = (date: string, minutes: number, e = 0) => ({ ...mission(e, minutes, false), date });
+    const l = [{ ...mission(0, 30), date: "2027-01-01" }, a("2027-01-09", 30), a("2027-01-05", 20), a("2027-01-04", 90, 1), a("2027-01-07", 20)], p = calculerCeinture(etapes(3, 0), l).prochaine!;
+    expect(p).toMatchObject({ faites: 30, requis: 60, manque: 30, part: .5 }); expect(prevoir(p, l)).toEqual({ nombre: 2, date: "2027-01-07" });
+    // Plus assez de missions prévues : aucune date inventée. Rien à faire : rien à prévoir.
+    expect(prevoir(p, l.slice(0, 3).slice(0, 1))).toEqual({ nombre: 0, date: null }); expect(prevoir({ id: "e0", manque: 0 }, l)).toEqual({ nombre: 0, date: null });
+    expect(calculerCeinture(etapes(1, 0), []).prochaine).toMatchObject({ requis: 0, part: 1, manque: 0 });
   });
   it("plus de 6 étapes : barrettes ; ceinture acquise jamais perdue", () => {
     const c = calculerCeinture(etapes(12, 2), []);

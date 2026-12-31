@@ -20,8 +20,8 @@ export function calculerCeinture(etapes: Etape[], missions: Mission[], acquis = 
   const lignes = etapes.map((e, i) => {
     const siennes = missions.filter((m) => m.step_id === e.id), total = siennes.reduce((t, m) => t + m.minutes, 0);
     const faites = siennes.reduce((t, m) => t + (m.statut === "faite" ? m.minutes : 0), 0);
-    const manque = Math.max(0, Math.ceil(total * PART_MINIMUM) - faites);
-    return { id: e.id, titre: e.titre, niveau: niveauEtape(i + 1, etapes.length), validee: !!e.validee_le, manque, gagnee: !!e.validee_le && !manque };
+    const requis = Math.ceil(total * PART_MINIMUM), manque = Math.max(0, requis - faites);
+    return { id: e.id, titre: e.titre, niveau: niveauEtape(i + 1, etapes.length), validee: !!e.validee_le, faites, requis, part: requis ? Math.min(1, faites / requis) : 1, manque, gagnee: !!e.validee_le && !manque };
   });
   const calcule = Math.max(0, ...lignes.filter((l) => l.gagnee).map((l) => l.niveau)), niveau = Math.max(acquis, calcule);
   return {
@@ -31,4 +31,16 @@ export function calculerCeinture(etapes: Etape[], missions: Mission[], acquis = 
     // La prochaine étape qui apporte une couleur ou une barrette.
     prochaine: lignes.find((l) => !l.gagnee && l.niveau >= niveau) ?? null,
   };
+}
+export type EtatCeinture = ReturnType<typeof calculerCeinture>;
+export type LigneCeinture = EtatCeinture["lignes"][number];
+
+/** Combien de missions du programme couvrent ce qui manque, et la date de la dernière. Sans date si le programme n'en a pas assez. */
+export function prevoir(ligne: Pick<LigneCeinture, "id" | "manque">, missions: (Mission & { date: string })[]) {
+  let reste = ligne.manque, nombre = 0;
+  if (reste) for (const m of missions.filter((x) => x.step_id === ligne.id && x.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date))) {
+    nombre++; reste -= m.minutes;
+    if (reste <= 0) return { nombre, date: m.date as string | null };
+  }
+  return { nombre, date: null };
 }

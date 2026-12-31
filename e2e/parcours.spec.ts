@@ -129,3 +129,12 @@ test("Mode Extrême : partir fait perdre le défi, tenir double les points", asy
   await page.goto("/evolution"); await expect(page.getByText(/Mode Extrême : 10/)).toBeVisible();
   expect(erreurs).toEqual([]);
 });
+
+test("le parcours : ce qui reste avant la prochaine ceinture, et le chemin complet", async ({ page }) => {
+  await entrer(page, "awa"); await page.goto("/");
+  const elan = page.getByRole("region", { name: "Ton élan" }); await expect(elan.getByText(/^(Encore .* de missions pour|Plus qu'à valider)/)).toBeVisible();
+  await expect(elan.getByRole("listitem").filter({ hasText: "tu es ici" })).toHaveCount(1);
+  await elan.getByRole("link", { name: "Voir tout mon parcours" }).click(); await page.waitForURL("**/evolution?objectif=*#parcours");
+  const chemin = page.locator("#parcours"); await expect(chemin).toBeInViewport(); await expect(chemin.getByText("Le départ")).toBeVisible();
+  await expect(chemin.locator('[aria-current="step"]')).toHaveCount(1); await controler(page, "parcours");
+});

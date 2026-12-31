@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Ceinture, nomCeinture, Prochaine } from "@/components/Ceinture";
+import { nomCeinture } from "@/components/Ceinture";
+import { Couleurs, VersCeinture } from "@/components/Parcours";
 import { calculerCeinture } from "@/domain/progression/ceintures";
 import { calculerEvolution } from "@/domain/progression/evolution";
 import { historique, objectif } from "@/server/lecture";
@@ -19,11 +20,12 @@ export async function Elan({ id }: { id: string }) {
         <div className="min-w-0"><h2>{e.serie > 1 ? "jours actifs de suite" : e.serie ? "jour actif : c'est parti" : "Ta série commence ici"}</h2>
           <p className="text-sm text-doux">{!e.serie ? "Une mission faite, et ton compteur démarre." : etat === "prevu" ? "Ta mission du jour la fait grandir." : e.serie > 1 && e.serie >= e.record ? "C'est ton record !" : `Ton record : ${e.record}`}</p></div>
       </div>
-      <Link href={`/evolution?objectif=${o.id}`} className="-mx-2 rounded-2xl px-2 pt-1 pb-2">
-        <h3>{nomCeinture(c.niveau, c.barrettes)}</h3>
-        <Ceinture niveau={c.niveau} barrettes={c.barrettes} pct={e.pct} />
-        <div className="text-sm text-doux wrap-anywhere"><Prochaine etat={c} /></div>
-      </Link>
+      <div className="flex flex-col gap-4 border-t border-trait pt-4">
+        <h3 className="text-sm font-semibold text-doux">{nomCeinture(c.niveau, c.barrettes)}</h3>
+        <VersCeinture etat={c} missions={o.missions} jour={jour} objectif={o.id} />
+        <Couleurs etat={c} />
+        <Link href={`/evolution?objectif=${o.id}#parcours`} className="btn-texte -mb-2 self-center">Voir tout mon parcours</Link>
+      </div>
     </section>
   );
 }

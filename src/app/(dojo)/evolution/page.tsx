@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Ceinture, nomCeinture, Prochaine } from "@/components/Ceinture";
+import { nomCeinture } from "@/components/Ceinture";
+import { Couleurs, Parcours, VersCeinture } from "@/components/Parcours";
 import { ajouterJours, dire, duree, ecartJours } from "@/domain/dates";
 import { calculerCeinture } from "@/domain/progression/ceintures";
 import { BONUS_SERIE, calculerEvolution, joursDuMois, moisVoisin, type EtatJour } from "@/domain/progression/evolution";
@@ -52,9 +53,11 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       {depasse > 0 && <p className="rounded-2xl bg-teinte px-4 py-3">Ton programme finit le {dire(e.finPrevue!, true)}, soit {depasse} {depasse > 1 ? "jours" : "jour"} après ta date. Tu peux changer ta date ou ton rythme. <Link className="font-semibold underline" href={`/objectifs/${o.id}/modifier`}>Modifier</Link></p>}
 
       <div className="large flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"><div className="flex min-w-0 flex-col gap-4">
-      <section className="carte"><h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
-        <Ceinture niveau={ceinture.niveau} barrettes={ceinture.barrettes} pct={e.pct} /><Prochaine etat={ceinture} /></section>
+      <section className="carte flex flex-col gap-4"><h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
+        <VersCeinture etat={ceinture} missions={o.missions} jour={jour} objectif={o.id} actif={o.statut === "actif"} /><Couleurs etat={ceinture} /></section>
+      <Parcours etat={ceinture} missions={o.missions} jour={jour} obtenues={o.ceintures} actif={o.statut === "actif"} />
 
+      </div><div className="flex min-w-0 flex-col gap-4">
       <dl className="grid grid-cols-2 gap-3">
         {[[e.serie, e.serie > 1 ? "jours actifs de suite" : "jour actif de suite", `Record : ${e.record}`], [`${e.pct}\u00a0%`, "du programme", `${duree(e.fait)} sur ${duree(e.prevu)}`],
           [duree(e.travail), "de travail réel", `Missions : ${e.faites}`], [e.xp, "points (XP)", `Dont régularité : ${e.bonus}${e.extreme ? `, Mode Extrême : ${e.extreme}` : ""}`]].map(([v, nom, detail]) => (
@@ -64,7 +67,6 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       {o.statut === "actif" && <section className="carte"><h2>{e.jokerUtilise ? "★ Joker utilisé cette semaine" : "★ Un joker en réserve"}</h2>
         <p className="text-doux">{e.jokerUtilise ? "Il a protégé ta série. Un nouveau joker arrive lundi." : "Si tu manques un jour cette semaine, il protège ta série tout seul."}</p></section>}
 
-      </div><div className="flex min-w-0 flex-col gap-4">
       <section className="carte flex flex-col gap-3" aria-label={`Activité en ${nomMois}`}>
         <div className="flex items-center justify-between">
           <Link scroll={false} className="grid size-12 place-items-center rounded-2xl border-2 border-vent font-bold text-vent" aria-label="Mois précédent" href={lien(moisVoisin(mois, -1))}>←</Link>
