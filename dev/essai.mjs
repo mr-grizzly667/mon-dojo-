@@ -2,6 +2,7 @@
 // Comptes : awa@exemple.test et koffi@exemple.test, mot de passe essai-dojo-1. Tout disparaît à l'arrêt.
 import { spawn } from "node:child_process";
 import { demarrerEmulateur } from "./emulateur.mjs";
+import { demarrerFausseIA } from "./fausse-ia.mjs";
 
 const jour = (n) => { const d = new Date(); d.setUTCHours(12, 0, 0, 0); d.setUTCDate(d.getUTCDate() + n); return d; };
 const iso = (n) => jour(n).toISOString().slice(0, 10);
@@ -29,13 +30,27 @@ async function preparer(db, hacher) {
   await objectif(awa, { nom: "Apprendre à programmer en JavaScript", etapes: 3, de: -56, a: 45, fait: (n) => n < 0 && n !== -5, cible: iso(30) });
   await objectif(awa, { nom: "Préparer le concours d'entrée à la grande école de commerce de la sous-région avant la rentrée", etapes: 7, de: 0, a: 60, fait: () => false });
   await objectif(awa, { nom: "Courir 5 km", etapes: 2, de: -40, a: -3, fait: () => true, fini: true });
+  // Un projet perso en danger, et un projet d'équipe que Koffi peut seulement lire.
+  const espace = async (qui) => (await un("select id from workspaces where personnel_de = $1", [qui])).id;
+  const projet = async (qui, ou, nom, fin) => (await un("insert into projects (workspace_id, proprietaire_id, nom, icone, echeance) values ($1, $2, $3, '📁', $4) returning id", [ou, qui, nom, fin])).id;
+  const tache = (qui, ou, p, titre, plus = {}) => { const o = { project_id: p, workspace_id: ou, responsable_id: qui, titre, ...plus }, c = Object.keys(o); return db.query(`insert into tasks (${c}) values (${c.map((_, i) => `$${i + 1}`)})`, Object.values(o)); };
+  const chezAwa = await espace(awa), site = await projet(awa, chezAwa, "Refaire mon site", iso(4));
+  await tache(awa, chezAwa, site, "Écrire la page d'accueil", { priorite: "urgente", echeance: iso(1), minutes_estimees: 90 });
+  await tache(awa, chezAwa, site, "Choisir les photos", { echeance: iso(-2) });
+  await tache(awa, chezAwa, site, "Vérifier les liens");
+  const equipe = (await un("insert into workspaces (nom) values ('Club') returning id")).id;
+  await db.query("insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'proprietaire'), ($1, $3, 'lecteur')", [equipe, awa, koffi]);
+  const fete = await projet(awa, equipe, "Fête du club", iso(20));
+  await tache(awa, equipe, fete, "Réserver la salle", { echeance: iso(6) });
   await objectif(koffi, { nom: "Parler anglais au travail", etapes: 4, de: -30, a: 60, fait: (n) => n < -2 });
 }
 
+const ia = await demarrerFausseIA(54322); // jamais la vraie : aucun coût pendant les essais
 const base = await demarrerEmulateur({ port: 54321, preparer });
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", "3000", "-H", "localhost"], {
   stdio: "inherit",
-  env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "demo", NEXT_PUBLIC_SITE_URL: "http://localhost:3000" },
+  env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "demo", NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+    ANTHROPIC_API_KEY: process.env.SANS_IA ? "" : "essai", ANTHROPIC_BASE_URL: "http://127.0.0.1:54322" },
 });
-const fin = async () => { app.kill(); await base.fermer(); process.exit(); };
+const fin = async () => { app.kill(); ia.close(); await base.fermer(); process.exit(); };
 process.on("SIGINT", fin); process.on("SIGTERM", fin); app.on("exit", fin);

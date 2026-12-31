@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { FeteCeinture } from "@/components/FeteCeinture";
 import { GarderPages } from "@/components/HorsLigne";
@@ -15,6 +16,7 @@ import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { MissionsDuJour, MoinsDeTemps, Rattrapage } from "./Missions";
 import { ResumeCibles, RendezVous } from "./Productivite";
+import { ConseilsDuJour } from "./Conseils";
 import { ResumeProjets, TachesDuJour } from "./Projets";
 import { CadranDuJour, Semaine } from "./Tableau";
 
@@ -89,6 +91,8 @@ export default async function Aujourdhui() {
           {/* Tant qu'il reste une mission, la consigne passe avant l'avancement. */}
           {aFaire.length > 0 && cadran}
           {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} noms={noms} />}
+          {/* Arrive après le reste : ce calcul ne ralentit pas l'accueil. */}
+          {projets.actifs > 0 && <Suspense><ConseilsDuJour /></Suspense>}
           {mesCibles.length > 0 && <ResumeCibles liste={mesCibles} />}
           {actifs.length > 0 && <><Semaine jours={jours} aujourdhui={jour} />
           <section className="carte"><h2>Mes ceintures</h2>

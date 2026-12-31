@@ -65,7 +65,7 @@ Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'anci
 
 ## D. Tout refaire depuis zéro
 
-1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0012`.
+1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0013`.
 2. **GitHub** : crée un dépôt et envoie le code. Le fichier `.env.local` ne part jamais : c'est voulu.
 3. **Vercel** : **Add New > Project**, choisis le dépôt, puis ajoute ces variables.
 
@@ -93,3 +93,15 @@ N'utilise jamais la clé **secret** de Supabase : l'app n'en a pas besoin.
 | Le site ne répond plus après une longue absence | Supabase met en pause les projets gratuits inactifs. Ouvre ton projet et réactive-le. |
 
 Pour lire les signalements entre binômes : Supabase > **Table Editor** > `reports`.
+
+## Brancher l'IA (facultatif et payant)
+
+L'app marche sans cette étape.
+
+1. Crée un compte sur [platform.claude.com](https://platform.claude.com). Vérifie d'abord que ton pays est accepté.
+2. Dans **Billing**, achète le plus petit crédit. Laisse la recharge automatique désactivée.
+3. Dans **Limits**, fixe une dépense maximale par mois.
+4. Dans **API Keys**, crée une clé. Ne l'envoie à personne.
+5. Dans Vercel, ajoute la variable `ANTHROPIC_API_KEY` avec cette clé. Coche **Production** et choisis **Secret**, puis redéploie.
+
+Le site a aussi ses propres limites : 30 demandes par personne et 5 $ pour tout le site, chaque mois.

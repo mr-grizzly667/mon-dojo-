@@ -6,6 +6,7 @@ import { nombreAvis } from "@/server/lecture-equipes";
 export const metadata: Metadata = { title: "Plus" };
 
 const LIENS = [
+  ["/assistant", "Sensei Kaze", "Tes priorités, tes retards et des conseils"],
   ["/notifications", "Notifications", "Échéances, événements et équipes"],
   ["/equipes", "Équipes", "Partager des projets à plusieurs"],
   ["/calendrier", "Calendrier", "Missions, tâches et événements, jour par jour"],

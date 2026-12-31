@@ -147,7 +147,7 @@ export async function ceintures() {
   return { niveau: new Map(l.map((c) => [c.goal_id, c.niveau])), aFeter: new Map(l.filter((c) => !c.fetee).map((c) => [c.goal_id, c.niveau])) };
 }
 
-export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye" | "projet_supprime" | "projet_deplace" | "equipe_supprimee" | "membre_invite" | "membre_retire" | "role_change"; cree_le: string };
+export type LigneJournal = { id: number; action: "mot_de_passe_change" | "donnees_exportees" | "compte_supprime" | "signalement_envoye" | "projet_supprime" | "projet_deplace" | "equipe_supprimee" | "membre_invite" | "membre_retire" | "role_change" | "ia_activee" | "ia_desactivee" | "ia_changements"; cree_le: string };
 /** Dernières opérations sensibles de la personne. */
 export async function journal() {
   const { sb, profil } = await moi();

@@ -31,6 +31,7 @@ export default async function Tache({ params }: { params: Promise<{ id: string; 
       <section className="carte flex flex-col gap-3"><h2>Sous-tâches</h2>
         {t.sous.length ? <SousTaches liste={t.sous} modifiable={t.modifiable} /> : <p className="text-doux">{t.modifiable ? "Découpe une grosse tâche en petits morceaux. Le projet avance à chaque case cochée." : "Aucune sous-tâche."}</p>}
         {t.modifiable && <Ajout action={creerSousTache.bind(null, t.id)} bouton="Ajouter la sous-tâche"><div><label className="sr-only" htmlFor="sous">Nouvelle sous-tâche</label><input id="sous" name="titre" className="champ" placeholder="Nouvelle sous-tâche" maxLength={200} required /></div></Ajout>}
+        {t.modifiable && t.statut !== "terminee" && <Link className="btn-texte self-start px-0" href={`/assistant?tache=${t.id}`}>Découper avec Sensei Kaze</Link>}
       </section>
       {partage && <Commentaires tache={t.id} liste={liste} noms={noms} moi={profil.id} fuseau={profil.fuseau} ecrire={t.modifiable} moderer={t.role === "proprietaire" || t.role === "administrateur"}
         citer={[...new Set(equipe?.membres.filter((m) => m.id !== profil.id).map((m) => m.prenom))]} />}

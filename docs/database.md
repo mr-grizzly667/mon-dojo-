@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0012`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0013`.
 
 ## Espaces et rôles (0009)
 
@@ -43,6 +43,26 @@ Pour une nouvelle table liée à un espace : colonne `workspace_id`, RLS activé
 - `deplacer_projet` : change un projet d'espace avec tout son contenu. Les événements liés restent dans leur espace et perdent leur lien.
 - `notifications` : écrites par la base seulement, effacées après 60 jours, 200 au plus par personne pour l'activité d'équipe. `preparer_avis` ajoute les échéances, retards, rappels d'événements et le résumé du lundi, jamais deux fois grâce à `cle`.
 - `declencher_rappels` : appelée toutes les 5 minutes. Elle contient l'adresse du site.
+
+## Assistant IA (0013)
+
+- `profiles.ia_accord_le` : vide au départ. `accorder_ia(oui)` le change ; le retirer efface les conversations.
+- `ai_settings` : une ligne, invisible pour l'app. `quota_mois` (30 demandes par personne), `plafond_mois` (5 000 000 millionièmes de dollar, soit 5 $ pour tout le site), `modele`, ses deux prix et `actif`. Elle se modifie dans SQL Editor.
+- `ai_usage` : une ligne par demande, sans contenu. `reserver_ia` vérifie accord, quota et plafond, puis met de côté le coût le plus haut. `conclure_ia` note le vrai coût. Un échec est rendu à la personne, dans la limite de deux fois son quota.
+- `ai_conversations` et `ai_messages` : lisibles par leur auteur seulement, écrites par `conclure_ia`, effacées après 90 jours sans message. Ce nettoyage se fait à la demande suivante de la personne.
+- `appliquer_propositions(message, choix)` : applique les lignes cochées avec les droits de la personne, toutes ou aucune. Elle refuse si l'élément a changé, si une date est passée ou après 3 jours.
+
+Changer de modèle, par exemple pour Sonnet (2 $ et 10 $ par million de jetons) :
+
+```sql
+update public.ai_settings set modele = 'claude-sonnet-5-6', prix_entree = 2000000, prix_sortie = 10000000;
+```
+
+Voir la dépense du mois, en dollars :
+
+```sql
+select count(*) demandes, sum(cout) / 1000000.0 dollars from public.ai_usage where cree_le >= date_trunc('month', now());
+```
 
 ## Limites
 

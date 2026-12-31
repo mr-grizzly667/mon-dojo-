@@ -5,8 +5,15 @@ import { readdirSync, readFileSync } from "node:fs";
 
 const MIGRATIONS = new URL("../supabase/migrations/", import.meta.url);
 
+let modele;
+/** Sans dossier, la base est jetable : les migrations ne passent qu'une fois, puis chaque base part d'une copie neuve. */
 export async function ouvrirBase(dossier) {
-  const db = await PGlite.create(dossier);
+  if (dossier) return preparerBase(await PGlite.create(dossier));
+  modele ??= (async () => { const db = await preparerBase(await PGlite.create()), copie = await db.dumpDataDir("none"); await db.close(); return copie; })();
+  return PGlite.create({ loadDataDir: await modele });
+}
+
+async function preparerBase(db) {
   await db.exec(`
     do $$ begin
       if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; create role authenticated; end if;
