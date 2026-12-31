@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { codeTotp } from "../dev/emulateur.mjs";
-import { MDP, entrer, sInscrire, surveiller } from "./aides";
+import { MDP, controler, entrer, sInscrire, surveiller } from "./aides";
 
 test("une nouvelle personne crée un objectif, puis un projet", async ({ page }) => {
   const erreurs = surveiller(page), suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
@@ -80,4 +80,17 @@ test("télécharger ses données, puis supprimer son compte", async ({ page }) =
   await page.goto("/securite"); await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   await page.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER"); await page.getByLabel("Ton mot de passe").fill(MDP); await page.getByRole("button", { name: "Supprimer pour toujours" }).click();
   await page.waitForURL("**/connexion**"); expect((await page.request.get("/profil", { maxRedirects: 0 })).status()).toBe(307);
+});
+
+test("importer un programme : les textes de présentation ne deviennent pas des missions", async ({ page }) => {
+  await sInscrire(page, "Binta"); await page.waitForURL("**/demarrage"); await page.goto("/import");
+  await page.getByLabel("Colle ton programme").fill("# Objectif et rythme\nEn 12 semaines, à raison d'1h par jour, l'objectif est d'acquérir les bases et de publier un premier rapport d'audit complet.\n# Phase 1 : Réseaux\n- Lire le modèle OSI (30 min)\n- Faire le labo (30 min)");
+  await page.getByRole("button", { name: "Analyser mon programme" }).click();
+  await expect(page.getByText("2 tâches.")).toBeVisible();
+  const texte = page.getByRole("region", { name: "Un texte mis de côté" }).getByRole("checkbox"); await expect(texte).not.toBeChecked();
+  await controler(page, "aperçu de l'import");
+  await texte.check(); await expect(page.getByText("3 tâches.")).toBeVisible(); await texte.uncheck();
+  await page.getByRole("button", { name: "Continuer" }).click(); await page.getByRole("button", { name: "Voir mon programme" }).click();
+  await expect(page.getByText("Rien n'est encore enregistré.")).toBeVisible(); await expect(page.getByText(/En 12 semaines/)).toHaveCount(0);
+  await expect(page.getByText(/Lire le modèle OSI/).first()).toBeVisible();
 });

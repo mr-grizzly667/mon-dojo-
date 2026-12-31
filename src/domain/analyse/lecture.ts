@@ -98,3 +98,25 @@ export function estimerPages(titre: string): number | null {
   const n = plage ? +plage[2] - +plage[1] + 1 : nombre ? +nombre[1] : 0;
   return n > 0 && n <= 300 ? Math.max(5, Math.ceil((n * 2) / 5) * 5) : null;
 }
+
+const PARTIE_INTRO = /^(?:\d+[.)]\s*)?(?:presentation|introduction|avant-propos|preambule|a propos|bienvenue|sommaire|mode d'emploi|comment (?:utiliser|ca marche|lire)|principes?|objectifs?(?! *\d)|rythme|conseils|remarques?|prerequis|contexte|legende)(?![a-z])/;
+/** « Présentation », « Objectif et rythme » : une partie qui explique le programme. */
+export const estIntro = (titre: string) => PARTIE_INTRO.test(plat(titre).replace(/’/g, "'"));
+
+const FAUX_VERBES = /^(?:notre|votre|entre|premier|dernier|autre|cher|titre|cadre|quatre|contre|outre)$/;
+/** « Lire… », « S'entraîner… », « Révisez… », « Fais… » : la ligne demande une action. */
+function demandeAction(p: string) {
+  const mot = /^(?:s'|se |ne pas )?([a-z]+)/.exec(p)?.[1] ?? "";
+  return (/(?:er|ir|re|ez)$/.test(mot) && !FAUX_VERBES.test(mot)) || /^(?:lis|fais|ecris|apprends|revise|relis|refais|prends|choisis|note|prepare|regarde|ecoute|installe|cree|termine|commence|pratique|entraine)$/.test(mot);
+}
+const ANNONCE = /^(?:ce|cet|cette) (?:programme|document|plan|planning|guide|parcours|cours|fichier)\b|^(?:bienvenue|bonjour|l'objectif|le but)\b/;
+const VERBE_DECRIT = /\b(?:est|sont|sera|permet|vise|aide|comprend|contient|dure|va|vas|peux|pouvez|faut|dois|doit|as|avez|es|etes)\b/;
+
+/** Un paragraphe qui décrit le programme. Dans le doute, la ligne reste une tâche. */
+export function estPresentation(texte: string, dansIntro: boolean) {
+  const p = plat(texte).replace(/’/g, "'");
+  if (demandeAction(p)) return false;
+  if (dansIntro) return true;
+  if (!/[.!?…]["»)\s]*$/.test(texte) || lireDuree(texte).titre.length < texte.trim().length - 2) return false;
+  return ANNONCE.test(p) || (texte.length >= 120 && VERBE_DECRIT.test(p));
+}

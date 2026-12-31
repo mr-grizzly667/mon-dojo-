@@ -13,6 +13,8 @@ export type TacheLue = {
   groupe: number | null;
   jourSemaine: number | null;
   date: Jour | null;
+  /** Explication du programme, et non travail à faire : proposée décochée dans l'aperçu. */
+  presentation?: true;
 };
 
 /** Morceau de document Word, Excel ou PDF. Une ligne de titre commence par des « # ». */

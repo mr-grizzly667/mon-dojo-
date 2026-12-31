@@ -73,6 +73,7 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
   }
 
   const gardees = useMemo(() => e.programme?.taches.filter((t) => !e.exclues.includes(t.id)) ?? [], [e.programme, e.exclues]);
+  const textes = e.programme?.taches.filter((t) => t.presentation) ?? [];
   const aEstimer = gardees.filter((t) => t.minutes === null && !e.durees[t.id]).length;
   const rythmeValide = e.jours.length > 0 && e.minutes >= 5 && e.minutes <= 600 && e.estimation >= 1 && !!e.debut && e.debut >= jour && gardees.length > 0;
   const options: Options | null = rythmeValide && e.programme ? {
@@ -99,9 +100,9 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
       const r = await (typeof quoi === "string" ? analyserColle(quoi) : envoyer(quoi)).catch(() => ({ erreur: "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie." }));
       setEnvoi(null);
       if ("erreur" in r) return setErreur(r.erreur);
-      const p = r.programme, jours = joursDuProgramme(p.taches);
+      const p = r.programme, vraies = p.taches.filter((t) => !t.presentation), jours = joursDuProgramme(vraies);
       aller("taches", {
-        programme: p, source: r.source, exclues: [], durees: {}, reduire: false, debut: debutConseille(p.taches, jour), nom: e.nom && e.nom !== e.programme?.titre ? e.nom : p.titre ?? "",
+        programme: p, source: r.source, exclues: p.taches.filter((t) => t.presentation).map((t) => t.id), durees: {}, reduire: false, debut: debutConseille(vraies, jour), nom: e.nom && e.nom !== e.programme?.titre ? e.nom : p.titre ?? "",
         ...(jours ? { jours } : {}), revision: p.organisation !== "jour",
       });
     });
@@ -173,8 +174,8 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
         <p className="text-doux">Décoche ce que tu ne veux pas garder. Les durées sont en minutes ; laisse vide si tu ne sais pas.</p>
         {e.reduire && bilan && !bilan.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-2xl border-2 border-vent bg-plein px-4 py-3 font-semibold">{bilan.enTrop > 0 ? `Encore ${duree(bilan.enTrop)} après ta date` : "La fin dépasse encore ta date"}</p>}
         {e.reduire && bilan?.ok && <p aria-live="polite" className="sticky top-2 z-10 rounded-2xl bg-vent px-4 py-3 font-semibold text-sur">Ça tient avant ta date !</p>}
-        <ul className="carte divide-y divide-trait py-1">{e.programme.taches.map((t, i) => {
-          const garde = !e.exclues.includes(t.id), nouvelle = t.section && t.section !== e.programme!.taches[i - 1]?.section;
+        <ul className="carte divide-y divide-trait py-1">{e.programme.taches.filter((t) => !t.presentation).map((t, i, liste) => {
+          const garde = !e.exclues.includes(t.id), nouvelle = t.section && t.section !== liste[i - 1]?.section;
           return (
             <li key={t.id} className="py-2">
               {nouvelle && <h2 className="pt-2 pb-1 text-base">{t.section}</h2>}
@@ -194,6 +195,14 @@ export function Importer({ qui, jour, complet }: { qui: string; jour: string; co
             </li>
           );
         })}</ul>
+        {textes.length > 0 && <section className="carte flex flex-col gap-2" aria-labelledby="textes">
+          <h2 id="textes">{textes.length > 1 ? `${textes.length} textes mis de côté` : "Un texte mis de côté"}</h2>
+          <p className="text-sm text-doux">{textes.length > 1 ? "Ils expliquent ton programme : ils ne deviendront pas des missions. Coche ceux qui sont un vrai travail à faire." : "Il explique ton programme : il ne deviendra pas une mission. Coche-le si c'est un vrai travail à faire."}</p>
+          <ul className="divide-y divide-trait">{textes.map((t) => { const garde = !e.exclues.includes(t.id); return (
+            <li key={t.id}><label className="flex min-h-12 cursor-pointer items-start gap-3 py-3">
+              <input type="checkbox" className="size-6 shrink-0 accent-vent" checked={garde} onChange={() => maj({ exclues: garde ? [...e.exclues, t.id] : e.exclues.filter((x) => x !== t.id) })} />
+              <span className="min-w-0 wrap-break-word">{t.section && <strong className="block">{t.section}</strong>}{t.titre}</span></label></li>); })}</ul>
+        </section>}
         <Message retour={{ erreur }} />
         <button className="btn" onClick={() => (gardees.length ? aller("rythme") : setErreur("Garde au moins une tâche."))}>Continuer</button>
       </>}
