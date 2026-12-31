@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { nomCeinture } from "@/components/Ceinture";
-import { Couleurs, Parcours, VersCeinture } from "@/components/Parcours";
+import { Couleurs } from "@/components/Couleurs";
+import { Parcours, VersCeinture } from "@/components/Parcours";
 import { ajouterJours, dire, duree, ecartJours } from "@/domain/dates";
-import { calculerCeinture } from "@/domain/progression/ceintures";
+import { calculerCeinture, detaillerCeintures } from "@/domain/progression/ceintures";
 import { BONUS_SERIE, calculerEvolution, joursDuMois, moisVoisin, type EtatJour } from "@/domain/progression/evolution";
 import { historique, objectif, objectifs } from "@/server/lecture";
 import { moi } from "@/server/supabase";
@@ -54,7 +55,8 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
 
       <div className="large flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"><div className="flex min-w-0 flex-col gap-4">
       <section className="carte flex flex-col gap-4"><h2>{nomCeinture(ceinture.niveau, ceinture.barrettes)}</h2>
-        <VersCeinture etat={ceinture} missions={o.missions} jour={jour} objectif={o.id} actif={o.statut === "actif"} /><Couleurs etat={ceinture} /></section>
+        <VersCeinture etat={ceinture} missions={o.missions} jour={jour} objectif={o.id} actif={o.statut === "actif"} />
+        <Couleurs key={o.id} fiches={detaillerCeintures(ceinture, o.etapes, o.missions, o.ceintures)} jour={jour} actif={o.statut === "actif"} /></section>
       <Parcours etat={ceinture} missions={o.missions} jour={jour} obtenues={o.ceintures} actif={o.statut === "actif"} />
 
       </div><div className="flex min-w-0 flex-col gap-4">

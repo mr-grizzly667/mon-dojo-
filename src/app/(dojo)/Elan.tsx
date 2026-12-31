@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { nomCeinture } from "@/components/Ceinture";
-import { Couleurs, VersCeinture } from "@/components/Parcours";
-import { calculerCeinture } from "@/domain/progression/ceintures";
+import { Couleurs } from "@/components/Couleurs";
+import { VersCeinture } from "@/components/Parcours";
+import { calculerCeinture, detaillerCeintures } from "@/domain/progression/ceintures";
 import { calculerEvolution } from "@/domain/progression/evolution";
 import { historique, objectif } from "@/server/lecture";
 import { moi } from "@/server/supabase";
@@ -23,7 +24,7 @@ export async function Elan({ id }: { id: string }) {
       <div className="flex flex-col gap-4 border-t border-trait pt-4">
         <h3 className="text-sm font-semibold text-doux">{nomCeinture(c.niveau, c.barrettes)}</h3>
         <VersCeinture etat={c} missions={o.missions} jour={jour} objectif={o.id} />
-        <Couleurs etat={c} />
+        <Couleurs key={o.id} fiches={detaillerCeintures(c, o.etapes, o.missions, o.ceintures)} jour={jour} />
         <Link href={`/evolution?objectif=${o.id}#parcours`} className="btn-texte -mb-2 self-center">Voir tout mon parcours</Link>
       </div>
     </section>

@@ -36,11 +36,29 @@ export type EtatCeinture = ReturnType<typeof calculerCeinture>;
 export type LigneCeinture = EtatCeinture["lignes"][number];
 
 /** Combien de missions du programme couvrent ce qui manque, et la date de la dernière. Sans date si le programme n'en a pas assez. */
-export function prevoir(ligne: Pick<LigneCeinture, "id" | "manque">, missions: (Mission & { date: string })[]) {
+export function prevoir(ligne: Pick<LigneCeinture, "id" | "manque">, missions: (Mission & { date: string; position?: number })[]) {
   let reste = ligne.manque, nombre = 0;
-  if (reste) for (const m of missions.filter((x) => x.step_id === ligne.id && x.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date))) {
+  if (reste) for (const m of missions.filter((x) => x.step_id === ligne.id && x.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date) || (a.position ?? 0) - (b.position ?? 0))) {
     nombre++; reste -= m.minutes;
     if (reste <= 0) return { nombre, date: m.date as string | null };
   }
   return { nombre, date: null };
 }
+
+/** Pour chaque couleur de l'objectif : ce qu'il faut faire pour la gagner. Rien n'est inventé, tout vient du programme. */
+export function detaillerCeintures(etat: EtatCeinture, etapes: { id: string; critere: string }[], missions: (Mission & { id: string; date: string; position: number; titre: string })[], obtenues: { niveau: number; obtenue_le: string }[]) {
+  const niveaux = [...new Set([0, etat.niveau, ...etat.lignes.map((l) => l.niveau)])].sort((a, b) => a - b);
+  return niveaux.map((niveau) => {
+    const siennes = etat.lignes.filter((l) => l.niveau === niveau), rang = siennes.length ? etat.lignes.indexOf(siennes[0]) : 0;
+    return {
+      niveau, acquise: niveau <= etat.niveau, ici: niveau === etat.niveau, obtenue: obtenues.find((o) => o.niveau === niveau)?.obtenue_le ?? null,
+      // Le chemin se fait dans l'ordre : on dit combien d'étapes viennent d'abord.
+      avant: etat.lignes.slice(0, rang).filter((l) => !l.gagnee).length,
+      etapes: siennes.map((l) => ({
+        ...l, critere: etapes.find((e) => e.id === l.id)?.critere ?? "", ...prevoir(l, missions),
+        missions: l.manque ? missions.filter((m) => m.step_id === l.id && m.statut === "a_faire").sort((a, b) => a.date.localeCompare(b.date) || a.position - b.position).slice(0, 3).map(({ id, titre, minutes }) => ({ id, titre, minutes })) : [],
+      })),
+    };
+  });
+}
+export type FicheCeinture = ReturnType<typeof detaillerCeintures>[number];

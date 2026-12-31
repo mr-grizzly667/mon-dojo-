@@ -134,6 +134,11 @@ test("le parcours : ce qui reste avant la prochaine ceinture, et le chemin compl
   await entrer(page, "awa"); await page.goto("/");
   const elan = page.getByRole("region", { name: "Ton élan" }); await expect(elan.getByText(/^(Encore .* de missions pour|Plus qu'à valider)/)).toBeVisible();
   await expect(elan.getByRole("listitem").filter({ hasText: "tu es ici" })).toHaveCount(1);
+  // Toucher une couleur dit comment la gagner ; la toucher encore referme.
+  const noire = elan.getByRole("button", { name: /Ceinture noire/ }); await noire.click(); await expect(noire).toHaveAttribute("aria-expanded", "true");
+  await expect(elan.getByRole("heading", { name: "Ceinture noire" })).toBeVisible(); await expect(elan.getByText(/D'abord, les 2 étapes précédentes/)).toBeVisible(); await expect(elan.getByText(/Prouve que tu sais le faire/)).toBeVisible();
+  await controler(page, "fiche d'une ceinture"); await elan.getByRole("button", { name: /Ceinture blanche/ }).click(); await expect(elan.getByText(/tout le monde commence ici/)).toBeVisible();
+  await elan.getByRole("button", { name: /Ceinture blanche/ }).click(); await expect(elan.getByText(/Touche une couleur/)).toBeVisible();
   await elan.getByRole("link", { name: "Voir tout mon parcours" }).click(); await page.waitForURL("**/evolution?objectif=*#parcours");
   const chemin = page.locator("#parcours"); await expect(chemin).toBeInViewport(); await expect(chemin.getByText("Le départ")).toBeVisible();
   await expect(chemin.locator('[aria-current="step"]')).toHaveCount(1); await controler(page, "parcours");

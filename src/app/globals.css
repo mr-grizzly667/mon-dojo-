@@ -88,6 +88,13 @@
 .kaze .oeil { transform-box: fill-box; transform-origin: center; animation: cligne 5.5s infinite; }
 @keyframes pousse { from { transform: translateX(-100%); } }
 @keyframes appel { 50% { transform: scale(1.1); filter: drop-shadow(0 0 7px var(--vent)); } }
+@keyframes avance { from { width: 0; } }
+@keyframes courant { to { background-position: -200% 0, 0 0; } }
+.avance { animation: avance 1.6s .25s var(--sortie) backwards; }
+/* Un reflet coule sans fin dans la barre, comme le vent. */
+.courant { background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%) 0 0 / 200% 100%, linear-gradient(90deg, #3dc8b4, #75e8c7 55%, #d5f58f); animation: courant 2.4s linear infinite; }
+.piste { opacity: .28; animation-duration: 4s; }
+.pousse.courant { animation: pousse 1.1s .2s var(--sortie) backwards, courant 2.4s linear infinite; }
 .pousse { animation: pousse 1.1s .2s var(--sortie) backwards; }
 .appel { animation: appel 2.6s ease-in-out infinite; }
 .anneau { transition: stroke-dashoffset .9s var(--sortie); }

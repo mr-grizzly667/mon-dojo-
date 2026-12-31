@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Kaze } from "@/components/Kaze";
 import { dire, duree, type Jour } from "@/domain/dates";
 import { CEINTURES, prevoir, type EtatCeinture, type LigneCeinture } from "@/domain/progression/ceintures";
 
@@ -22,10 +23,14 @@ export function VersCeinture({ etat, missions, jour, objectif, actif = true }: {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-lg leading-snug font-bold wrap-anywhere">{p.manque ? <>Encore <span className="text-vent">{duree(p.manque)}</span> de missions pour {quoi}</> : <>Plus qu'à valider l'étape pour {quoi}&nbsp;!</>}</p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 pt-6">
         <Noeud niveau={etat.niveau} />
-        <div role="progressbar" aria-label={`Missions faites pour ${quoi}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-trait">
-          <div className="pousse h-full min-w-2 rounded-full" style={{ width: `${pct}%`, background: "var(--brise)" }} /></div>
+        <div role="progressbar" aria-label={`Missions faites pour ${quoi}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="relative h-4 min-w-0 flex-1 rounded-full bg-trait">
+          <div className="courant piste absolute inset-0 rounded-full" />
+          {/* Kaze court en tête de la barre. Au début et à la fin, il reste dans le cadre. */}
+          <div className="avance absolute inset-y-0 left-0" style={{ width: `${Math.min(90, Math.max(10, pct))}%` }}>
+            <div className="courant h-full rounded-full" style={{ marginRight: !pct ? "100%" : pct < 10 ? "50%" : pct > 90 ? "-11%" : 0 }} />
+            <span className="absolute right-0 bottom-1 translate-x-1/2"><Kaze className="size-10" /></span></div></div>
         <span className="appel rounded-2xl"><Noeud niveau={p.niveau} gagnee={false} /></span>
       </div>
       <ul className="flex flex-col gap-1.5 text-sm wrap-anywhere">
@@ -38,20 +43,6 @@ export function VersCeinture({ etat, missions, jour, objectif, actif = true }: {
 }
 function Condition({ fait, children }: { fait: boolean; children: React.ReactNode }) {
   return <li className="flex gap-2.5"><span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${fait ? "border-vent bg-vent text-sur" : "border-doux"}`}>{fait && "✓"}</span><span><span className="sr-only">{fait ? "Fait : " : "À faire : "}</span>{children}</span></li>;
-}
-
-/** Toutes les couleurs de l'objectif, en une ligne. */
-export function Couleurs({ etat }: { etat: EtatCeinture }) {
-  const niveaux = [...new Set([0, etat.niveau, ...etat.lignes.map((l) => l.niveau)])].sort((a, b) => a - b);
-  return (
-    <ol className="flex items-center" aria-label="Les ceintures de cet objectif">{niveaux.map((n, i) => {
-      const acquise = n <= etat.niveau, ici = n === etat.niveau;
-      return <li key={n} className={`flex items-center ${i ? "flex-1" : ""}`}>
-        {i > 0 && <span aria-hidden="true" className={`h-0.5 flex-1 ${acquise ? "bg-vent" : "bg-trait"}`} />}
-        <span aria-hidden="true" className={`grid place-items-center rounded-full border-2 text-xs font-bold ${ici ? "size-8 border-vent" : `size-6 ${acquise ? "border-encre" : "border-dashed border-doux"}`}`} style={{ background: acquise ? CEINTURES[n].couleur : `color-mix(in srgb, ${CEINTURES[n].couleur} 75%, transparent)` }} />
-        <span className="sr-only">{CEINTURES[n].nom} : {ici ? "tu es ici" : acquise ? "gagnée" : "à gagner"}</span></li>;
-    })}</ol>
-  );
 }
 
 /** Le chemin complet : ce qui est gagné, où on en est, et ce qui attend. */
@@ -67,7 +58,7 @@ export function Parcours({ etat, missions, jour, obtenues, actif }: { etat: Etat
           <p className="text-sm text-doux">{premiere ? `Ceinture ${CEINTURES[l.niveau].nom}` : "Barrette"}{l.gagnee ? ` · gagnée${date ? ` le ${dire(date)}` : ""}` : ici ? " · tu es ici" : ""}</p>
           <h3>{l.titre}</h3>
           {!l.gagnee && l.requis > 0 && <>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-trait" aria-hidden="true"><div className="pousse h-full rounded-full bg-vent" style={{ width: `${l.part * 100}%` }} /></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-trait" aria-hidden="true"><div className={`pousse h-full rounded-full ${ici ? "courant" : "bg-vent"}`} style={{ width: `${l.part * 100}%` }} /></div>
             <p className="mt-1 text-sm">{l.manque ? `Encore ${duree(l.manque)} de missions sur ${duree(l.requis)}` : "Missions faites : il reste à valider l'étape"}{actif && l.manque > 0 && v?.date && v.date >= jour && <span className="text-doux">, prévu pour le {dire(v.date)}</span>}</p></>}
           {!l.gagnee && !l.requis && <p className="text-sm">Il faut valider cette étape.</p>}
         </div>
