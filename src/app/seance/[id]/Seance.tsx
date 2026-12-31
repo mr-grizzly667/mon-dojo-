@@ -5,15 +5,18 @@ import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { afficherTemps, useChrono } from "@/components/useChrono";
 import { duree } from "@/domain/dates";
+import { defiPossible } from "@/domain/motivation/defi";
 import { guider, tempsEnCours } from "@/domain/motivation/guide";
 import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 import { Bravo } from "../Bravo";
+import { EcranDefi, ProposerDefi, useDefi } from "./ModeExtreme";
 
 const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficile"];
 
-export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
-  const cible = m.minutes * 60, { s, ecoule, enMarche, son, basculer, arreter, effacer, changerSon } = useChrono(`minuteur-${m.id}`, cible);
+export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; titre: string; defi: { bonus: number; restants: number }; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
+  const cible = m.minutes * 60, { s, ecoule, enMarche, son, basculer, arreter, poser, effacer, changerSon } = useChrono(`minuteur-${m.id}`, cible);
+  const extreme = useDefi(m.id), [bonus, setBonus] = useState(d.bonus);
   const [bravo, setBravo] = useState<{ attente: boolean; faites: number; suivantes: typeof suivantes }>();
   const attente = useAttente().find((x) => x.id === m.id);
   const [fin, setFin] = useState(false);
@@ -24,7 +27,7 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
   const [erreur, setErreur] = useState<string>();
   const [occupe, demarrer] = useTransition();
 
-  if (bravo) return <Bravo points={m.minutes} {...bravo} />;
+  if (bravo) return <Bravo points={m.minutes + bonus} extreme={bonus > 0} {...bravo} />;
 
   if (attente && m.statut !== "faite") return <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
 
@@ -36,6 +39,10 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
       {m.faite_date === jour && <button className="btn-bord mt-auto" disabled={occupe} onClick={() => demarrer(async () => setErreur((await annulerMission(m.id).catch(() => ({ erreur: "Pas de connexion. Réessaie dans un instant." }))).erreur))}>Je ne l'ai pas terminée</button>}
     </>
   );
+
+  if (extreme.defi) return <EcranDefi defi={extreme.defi} titre={titre} son={son}
+    gagner={(b) => { extreme.finir(false); setBonus(b); effacer(); setMinutes(extreme.defi!.minutes + Math.floor(ecoule / 60_000)); setFin(true); scrollTo(0, 0); }}
+    perdre={(ms) => { extreme.finir(true); poser(ecoule + ms); }} />;
 
   function terminer() {
     arreter();
@@ -53,6 +60,7 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
 
   if (fin) return (
     <>
+      {bonus > 0 && <p role="status" className="rounded-2xl bg-teinte px-4 py-3 font-semibold">🔥 Défi réussi ! Enregistre ta mission pour recevoir tes points doublés.</p>}
       <label><span className="etiquette">Temps passé, en minutes</span><input className="champ" type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={(e) => setMinutes(Math.round(Number(e.target.value)))} /></label>
       {m.quantite && <label><span className="etiquette">Quantité faite ({unite})</span><input className="champ" type="number" inputMode="decimal" min={0} value={quantite ?? ""} onChange={(e) => setQuantite(e.target.value === "" ? null : Number(e.target.value))} /></label>}
       <fieldset><legend className="etiquette">C'était comment ?</legend>
@@ -67,6 +75,8 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
 
   return (
     <>
+      {extreme.perdu && <p role="status" className="rounded-2xl bg-teinte px-4 py-3"><strong>Le défi s'arrête là.</strong> Ta mission compte toujours : continue avec le minuteur, à ton rythme.</p>}
+      {bonus > 0 && <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">🔥 Défi réussi ! Touche « J'ai terminé » pour recevoir tes points doublés.</p>}
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
         <Anneau part={s / cible} graduations className={`w-full max-w-60 ${enMarche ? "" : "opacity-95"}`}>
         <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{afficherTemps(s)}</p>
@@ -82,6 +92,7 @@ export function Seance({ mission: m, unite, icone, modifier, note: noteInitiale,
       {/* Le bouton utile reste toujours sous le pouce. */}
       <button className={s >= cible ? "btn-bord" : "btn sticky bottom-4 z-10 min-h-16 text-lg"} onClick={basculer}>{enMarche ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
       <button className={s >= cible ? "btn sticky bottom-4 z-10 min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
+      {!enMarche && s < cible && !bonus && defiPossible(m.minutes) && <ProposerDefi mission={m.id} minutes={m.minutes} restants={d.restants} lancer={(x) => { arreter(); extreme.lancer(x); }} />}
       {!enMarche && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
     </>
   );

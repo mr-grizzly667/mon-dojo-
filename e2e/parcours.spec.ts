@@ -94,3 +94,38 @@ test("importer un programme : les textes de présentation ne deviennent pas des 
   await expect(page.getByText("Rien n'est encore enregistré.")).toBeVisible(); await expect(page.getByText(/En 12 semaines/)).toHaveCount(0);
   await expect(page.getByText(/Lire le modèle OSI/).first()).toBeVisible();
 });
+
+test("Mode Extrême : partir fait perdre le défi, tenir double les points", async ({ page }) => {
+  const erreurs = surveiller(page), suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
+  await page.clock.install();
+  await sInscrire(page, "Issa"); await page.waitForURL("**/demarrage");
+  for (const [i, x] of ["Lire 12 livres", "Pour apprendre", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await page.getByRole("button", { name: "Partir de zéro" }).click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");
+  const ecran = page.getByRole("dialog"), temps = page.getByRole("timer"), adresse = page.url();
+  const partir = (cache: boolean) => page.evaluate((c) => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (c ? "hidden" : "visible") }); document.dispatchEvent(new Event("visibilitychange")); }, cache);
+  const engager = async () => { await page.getByRole("button", { name: /Mode Extrême/ }).click(); await page.getByRole("button", { name: "Je m'engage" }).click(); await expect(ecran).toBeVisible(); };
+
+  await page.getByRole("button", { name: /Mode Extrême/ }).click(); await expect(page.getByText(/20 au lieu de 10/)).toBeVisible(); await controler(page, "engagement");
+  await page.getByRole("button", { name: "Pas maintenant" }).click(); await engager(); await controler(page, "écran du défi");
+  // Le bouton retour ne sort pas, et une absence courte est pardonnée.
+  await page.goBack().catch(() => {}); await expect(ecran).toBeVisible(); await expect(page).toHaveURL(adresse);
+  await partir(true); await page.clock.runFor(6000); await partir(false); await expect(page.getByText(/Te revoilà/)).toBeVisible();
+  await partir(true); await page.clock.runFor(11_000); await partir(false);
+  await expect(ecran).toHaveCount(0); await expect(page.getByText("Le défi s'arrête là.")).toBeVisible();
+
+  // Abandonner : un appui court ne suffit pas, cinq secondes oui, aussi au clavier.
+  await engager(); const sortie = page.getByRole("button", { name: /pour abandonner|Encore/ }); await sortie.focus();
+  await page.keyboard.down("Space"); await page.clock.runFor(2000); await page.keyboard.up("Space"); await page.clock.runFor(6000); await expect(ecran).toBeVisible();
+  await page.keyboard.down("Space"); await page.clock.runFor(5200); await page.keyboard.up("Space"); await expect(ecran).toHaveCount(0);
+
+  // Fermer l'app plus de dix secondes : perdu aussi.
+  await engager(); await page.goto("about:blank"); await page.clock.runFor(12_000); await page.goto(adresse); await expect(page.getByText("Le défi s'arrête là.")).toBeVisible();
+
+  await engager(); await page.clock.runFor(5 * 60_000); await expect(temps).toHaveText(/^0[45]:/); await page.clock.runFor(5 * 60_000 + 1000);
+  await expect(page.getByText(/Défi réussi/)).toBeVisible(); await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("+20 points")).toBeVisible(); await expect(page.getByText(/points doublés !/)).toBeVisible();
+  await page.goto("/evolution"); await expect(page.getByText(/Mode Extrême : 10/)).toBeVisible();
+  expect(erreurs).toEqual([]);
+});

@@ -28,6 +28,8 @@ export function useChrono(cle: string, cible: number | null) {
     s, ecoule, enMarche: !!chrono.depart, son,
     basculer: () => { preparerGong(); regler({ cumul: ecoule, depart: chrono.depart ? null : Date.now() }); },
     arreter: () => regler({ cumul: ecoule, depart: null }),
+    /** Reprend un temps déjà travaillé ailleurs, en pause. */
+    poser: (ms: number) => regler({ cumul: ms, depart: null }),
     effacer: () => { try { localStorage.removeItem(cle); } catch {} setChrono(ZERO); },
     changerSon: () => { const v = !son; setSon(v); try { localStorage.setItem("gong", v ? "oui" : "non"); } catch {} },
   };

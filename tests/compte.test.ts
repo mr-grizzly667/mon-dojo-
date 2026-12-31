@@ -9,7 +9,7 @@ const objectif = (n: string) => JSON.stringify({
   etapes: [{ titre: "E1", critere: "C1", taches: ["t"] }], missions: [{ etape: 0, date: "2027-01-04", position: 1, titre: `MISSION-${n}`, minutes: 30 }],
 });
 const TABLES = ["profiles", "goals", "goal_private", "goal_schedule", "steps", "missions", "sessions", "mission_notes", "rate_limits", "imports", "missed_days", "goal_pauses", "belt_awards",
-  "pair_members", "pair_invites", "goal_shares", "pair_messages", "blocks", "goal_reminders", "push_subscriptions", "reminder_sends", "weekly_reviews", "workspace_members", "targets", "target_entries", "focus_sessions", "notifications", "ai_usage", "ai_conversations", "ai_messages", "subscriptions", "offer_requests", "admins"];
+  "pair_members", "pair_invites", "goal_shares", "pair_messages", "blocks", "goal_reminders", "push_subscriptions", "reminder_sends", "weekly_reviews", "workspace_members", "targets", "target_entries", "focus_sessions", "notifications", "ai_usage", "ai_conversations", "ai_messages", "subscriptions", "offer_requests", "admins", "challenges"];
 const traces = async (id: string) => { const r: string[] = []; for (const t of TABLES) if ((await db.query(`select 1 from public.${t} where ${t === "profiles" ? "id" : "user_id"} = $1`, [id])).rows.length) r.push(t); return r; };
 
 /** Remplit toutes les tables pour une personne. */
@@ -17,6 +17,7 @@ async function vivre(id: string, n: string, autre: string) {
   const g = await rpc(id, "importer_programme", objectif(n), JSON.stringify({ source: "texte", nom_fichier: null, contenu: `PROGRAMME-${n}` }));
   const m = (await db.query("select id from public.missions where goal_id = $1", [g])).rows[0].id;
   await rpc(id, "terminer_mission", m, "2027-01-04", 30, null, 3, `NOTE-${n}`);
+  await db.query("insert into public.challenges (mission_id, goal_id, user_id, minutes, etat, fini_le) values ($1, $2, $3, 30, 'gagne', now())", [m, g, id]);
   await rpc(id, "definir_rappel", g, "18:00"); await rpc(id, "noter_bilan", "2027-01-04", "juste", `BILAN-${n}`);
   await rpc(id, "enregistrer_appareil", `https://fcm.googleapis.com/${n}`, "B".repeat(87), "a".repeat(22));
   await rpc(id, "partager_objectif", g, true, false); await rpc(id, "envoyer_message", "message", `MESSAGE-${n}`);

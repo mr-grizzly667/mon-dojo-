@@ -29,6 +29,8 @@ async function preparer(db, hacher) {
   }
   const awa = await personne("Awa", "awa@exemple.test"), koffi = await personne("Koffi", "koffi@exemple.test"), chef = await personne("Ama", "ama@exemple.test");
   await db.query("insert into admins (user_id) values ($1)", [chef]);
+  // Mode Extrême : ici seulement, le temps est déjà passé pour la base. La vraie règle est vérifiée dans tests/defi.test.ts.
+  await db.query("alter table challenges alter column debut set default now() - interval '3 hours'");
   await objectif(awa, { nom: "Apprendre à programmer en JavaScript", etapes: 3, de: -56, a: 45, fait: (n) => n < 0 && n !== -5, cible: iso(30) });
   await objectif(awa, { nom: "Préparer le concours d'entrée à la grande école de commerce de la sous-région avant la rentrée", etapes: 7, de: 0, a: 60, fait: () => false });
   await objectif(awa, { nom: "Courir 5 km", etapes: 2, de: -40, a: -3, fait: () => true, fini: true });

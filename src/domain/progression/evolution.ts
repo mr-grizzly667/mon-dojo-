@@ -1,6 +1,6 @@
 import { ajouterJours, jourSemaine, type Jour } from "../dates";
 
-type Mission = { date: Jour; faite_date: Jour | null; minutes: number; statut: "a_faire" | "faite" };
+type Mission = { id?: string; date: Jour; faite_date: Jour | null; minutes: number; statut: "a_faire" | "faite" };
 export type Pause = { debut: Jour; fin: Jour | null };
 export type EtatJour = "fait" | "manque" | "joker" | "pause" | "prevu" | "repos";
 
@@ -38,12 +38,16 @@ export function calculerEcart(missions: Mission[], jour: Jour) {
   return missions.reduce((t, m) => t + (m.statut === "faite" ? (m.date > jour ? m.minutes : 0) : m.date < jour ? -m.minutes : 0), 0);
 }
 
-export function calculerEvolution({ missions, seances, manques, pauses, jour }: {
+export function calculerEvolution({ missions, seances, manques, pauses, defis = [], jour }: {
   missions: Mission[]; seances: { date: Jour; minutes: number }[]; manques: Jour[]; pauses: Pause[]; jour: Jour;
+  /** Défis du Mode Extrême gagnés. */
+  defis?: { mission_id: string; minutes: number }[];
 }) {
   const somme = (l: { minutes: number }[]) => l.reduce((t, x) => t + x.minutes, 0);
   const faites = missions.filter((m) => m.statut === "faite"), prevu = somme(missions), fait = somme(faites);
   const s = calculerSerie(missions, manques, pauses, jour);
+  // Le bonus ne compte que si la mission est bien terminée : annuler la mission le retire aussi.
+  const ids = new Set(faites.map((m) => m.id)), extreme = somme(defis.filter((d) => ids.has(d.mission_id)));
   const semaines = Array.from({ length: 8 }, (_, i) => {
     const debut = ajouterJours(lundi(jour), (i - 7) * 7), fin = ajouterJours(debut, 7);
     return { debut, minutes: somme(seances.filter((x) => x.date >= debut && x.date < fin)) };
@@ -52,7 +56,7 @@ export function calculerEvolution({ missions, seances, manques, pauses, jour }: 
   return {
     ...s, semaines, prevu, fait, travail: somme(seances), faites: faites.length, pct: prevu ? Math.floor((fait / prevu) * 100) : 0,
     // 1 XP par minute prévue et terminée. Laisser tourner le minuteur ne rapporte rien de plus.
-    xp: fait + s.bonus, ecart: calculerEcart(missions, jour), finPrevue: reste.at(-1) ?? null,
+    xp: fait + s.bonus + extreme, extreme, ecart: calculerEcart(missions, jour), finPrevue: reste.at(-1) ?? null,
   };
 }
 

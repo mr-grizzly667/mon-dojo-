@@ -27,6 +27,11 @@ function traduire(e: { message: string }) {
   if (e.message.includes("TROP_DE_REQUETES")) return "Tu as fait beaucoup de demandes en peu de temps. Réessaie dans une heure.";
   if (e.message.includes("LIMITE_ATTEINTE")) return "Tu as atteint la limite. Supprime d'abord un ancien élément.";
   if (e.message.includes("INTROUVABLE")) return "Cet élément n'existe plus. Recharge la page.";
+  if (e.message.includes("DEFI_LIMITE")) return "Tu as déjà gagné tes 2 défis du jour. Reviens demain !";
+  if (e.message.includes("DEFI_DUREE")) return "Le Mode Extrême marche pour une mission de 5 minutes à 2 heures.";
+  if (e.message.includes("DEFI_DEJA_GAGNE")) return "Tu as déjà gagné le défi de cette mission.";
+  if (e.message.includes("DEFI_TROP_TOT")) return "Le temps n'est pas encore écoulé. Attends quelques secondes et réessaie.";
+  if (e.message.includes("DEFI_PERDU")) return "Ce défi a été arrêté. Ta mission, elle, compte toujours.";
   return RATE;
 }
 
@@ -269,6 +274,23 @@ export async function annulerMission(id: string): Promise<Retour> {
   await ceintureDeLaMission(id, true);
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Mode Extrême : la base mesure le temps et décide du bonus. */
+export async function commencerDefi(mission: string): Promise<Retour & { id?: string }> {
+  if (!uuid.safeParse(mission).success) return { erreur: RATE };
+  const { data, error } = await (await moi()).sb.rpc("commencer_defi", { p_mission: mission });
+  return error ? { erreur: traduire(error) } : { id: data as string };
+}
+export async function gagnerDefi(id: string): Promise<Retour & { bonus?: number }> {
+  if (!uuid.safeParse(id).success) return { erreur: RATE };
+  const { data, error } = await (await moi()).sb.rpc("gagner_defi", { p_defi: id });
+  return error ? { erreur: traduire(error) } : { bonus: data as number };
+}
+export async function abandonnerDefi(id: string): Promise<Retour> {
+  if (!uuid.safeParse(id).success) return { erreur: RATE };
+  const { error } = await (await moi()).sb.rpc("abandonner_defi", { p_defi: id });
+  return error ? { erreur: traduire(error) } : {};
 }
 
 /** Garde ce qui tient dans le temps disponible et reporte le reste au prochain jour prévu. */

@@ -57,7 +57,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
 
       <dl className="grid grid-cols-2 gap-3">
         {[[e.serie, e.serie > 1 ? "jours actifs de suite" : "jour actif de suite", `Record : ${e.record}`], [`${e.pct}\u00a0%`, "du programme", `${duree(e.fait)} sur ${duree(e.prevu)}`],
-          [duree(e.travail), "de travail réel", `Missions : ${e.faites}`], [e.xp, "points (XP)", `Dont régularité : ${e.bonus}`]].map(([v, nom, detail]) => (
+          [duree(e.travail), "de travail réel", `Missions : ${e.faites}`], [e.xp, "points (XP)", `Dont régularité : ${e.bonus}${e.extreme ? `, Mode Extrême : ${e.extreme}` : ""}`]].map(([v, nom, detail]) => (
           <div key={nom} className="carte flex flex-col"><dt className="order-2">{nom}<span className="block text-sm text-doux">{detail}</span></dt><dd className="text-2xl font-extrabold tracking-tight">{v}</dd></div>))}
       </dl>
 
@@ -102,6 +102,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       <details className="carte"><summary className="font-bold">Comment c'est calculé ?</summary>
         <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">
           <li>Points : 1 par minute prévue et terminée, plus {BONUS_SERIE} pour chaque jour qui prolonge ta série.</li>
+          <li>Mode Extrême : si tu tiens toute la mission sans quitter l'écran, ses points sont doublés. Deux défis par jour au maximum.</li>
           <li>Ceinture : le critère de l'étape validé, et au moins 60 % de ses missions faites. Les points seuls ne suffisent pas.</li>
           <li>Série : seuls les jours prévus comptent. Un repos ou une pause ne casse rien.</li>
           <li>Joker : il protège le premier jour manqué de chaque semaine.</li>

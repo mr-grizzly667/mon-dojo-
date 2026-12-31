@@ -100,11 +100,19 @@ export async function objectif(id: string) {
 /** Ce qu'il faut en plus pour l'écran Évolution. */
 export async function historique(id: string) {
   const { sb } = await moi();
-  const [manques, pauses] = await Promise.all([
+  const [manques, pauses, defis] = await Promise.all([
     toutes<{ date: string }>((de, a) => sb.from("missed_days").select("date").eq("goal_id", id).order("date").range(de, a)),
     sb.from("goal_pauses").select("debut,fin").eq("goal_id", id).order("debut"),
+    toutes<{ mission_id: string; minutes: number }>((de, a) => sb.from("challenges").select("mission_id,minutes").eq("goal_id", id).eq("etat", "gagne").order("id").range(de, a)),
   ]);
-  return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses) };
+  return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses), defis };
+}
+
+/** Mode Extrême : le bonus déjà gagné pour cette mission, et les défis encore possibles aujourd'hui. */
+export async function defiDeLaMission(id: string) {
+  const { sb } = await moi();
+  const [gagne, restants] = await Promise.all([sb.from("challenges").select("minutes").eq("mission_id", id).eq("etat", "gagne").maybeSingle(), sb.rpc("defis_restants")]);
+  return { bonus: lu<{ minutes: number } | null>(gagne)?.minutes ?? 0, restants: lu<number>(restants) };
 }
 
 /** Le bilan de la semaine et la réponse déjà donnée. */

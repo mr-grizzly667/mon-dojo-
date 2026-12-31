@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0014`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0015`.
 
 ## Espaces et rôles (0009)
 
@@ -74,6 +74,13 @@ select count(*) demandes, sum(cout) / 1000000.0 dollars from public.ai_usage whe
 - `admins` : se remplit seulement dans SQL Editor. `exiger_admin` ouvre chaque fonction `admin_…`.
 - Les fonctions `admin_…` donnent des nombres, jamais un titre, une note ou une conversation. Seule exception : les messages joints à un signalement.
 - `profiles.suspendu_le` : le déclencheur `suspension`, posé sur chaque table, refuse toute écriture d'un compte suspendu. L'export et la suppression du compte restent possibles. **Une nouvelle table doit recevoir ce déclencheur** ; un test le vérifie.
+
+## Mode Extrême (0015)
+
+- `challenges` : un défi par ligne, lisible par son auteur, écrit seulement par `commencer_defi`, `gagner_defi` et `abandonner_defi`.
+- La base mesure le temps : un défi est gagné seulement si la durée de la mission, notée au départ, est vraiment passée.
+- Un seul défi en cours par personne, un seul bonus par mission, deux bonus par jour. Le bonus ne compte que si la mission est terminée.
+- La sortie de l'écran est vue par l'appareil, pas par la base. Une personne qui appelle la base directement peut donc attendre le temps sans rester sur l'écran.
 
 ## Limites
 
