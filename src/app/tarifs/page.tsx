@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CarteOffre } from "@/components/CarteOffre";
+import { PiedPublic } from "@/components/PagePublique";
 import { offres } from "@/server/lecture-offre";
 import { creerClient } from "@/server/supabase";
 
@@ -18,7 +19,9 @@ export default async function Tarifs() {
       <section className="carte flex max-w-2xl flex-col gap-3"><h2>Bon à savoir</h2><ul className="flex list-disc flex-col gap-2 pl-5">
         <li>Aucun paiement ne se fait sur ce site. Tu envoies une demande depuis ton compte, puis tu reçois une réponse avec la façon de payer.</li>
         <li>Rien ne se renouvelle tout seul. À la fin, tu reviens à l'offre gratuite.</li>
-        <li>Si tu dépasses alors une limite, rien n'est effacé. Tu peux tout lire, modifier, télécharger et supprimer. Tu ne peux seulement plus en ajouter.</li></ul></section>
+        <li>Si tu dépasses alors une limite, rien n'est effacé. Tu peux tout lire, modifier, télécharger et supprimer. Tu ne peux seulement plus en ajouter.</li>
+        {!process.env.ANTHROPIC_API_KEY && <li>L'IA n'est pas encore ouverte. En attendant, Sensei Kaze donne des conseils calculés à partir de tes données.</li>}</ul></section>
+      <PiedPublic />
     </main>
   );
 }

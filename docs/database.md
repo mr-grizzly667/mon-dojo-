@@ -82,3 +82,16 @@ select count(*) demandes, sum(cout) / 1000000.0 dollars from public.ai_usage whe
 ## Limite connue
 
 Le mot de passe est redemandé par l'app avant de le changer ou de supprimer le compte. Quelqu'un qui volerait une session ouverte pourrait encore appeler Supabase directement. Activer « Secure password change » dans Supabase réduit ce risque.
+
+## Avertissements du « Security Advisor »
+
+Supabase affiche 0 erreur et environ 67 avertissements. Ils ont été relus un par un le 31 décembre 2026 :
+
+| Avertissement | Pourquoi c'est voulu |
+|---|---|
+| Fonctions `SECURITY DEFINER` appelables par une personne connectée | C'est le chemin prévu : elles vérifient d'abord la personne (`auth.uid()`), son rôle dans l'équipe ou son droit d'administration. Toutes ont un `search_path` fixe |
+| `prendre_rappels`, `prendre_avis`, `oublier_appareils` appelables sans compte | Le serveur les appelle pour envoyer les rappels. Elles ne font rien sans un jeton secret, valable peu de temps |
+| `pg_net` dans le schéma public | Emplacement choisi par Supabase, nécessaire aux rappels |
+| Tables protégées sans règle d'accès (information) | Fermées à tout le monde : seules les fonctions ci-dessus les lisent |
+
+`tests/base.test.ts` refuse une nouvelle table sans protection ou une nouvelle fonction ouverte aux visiteurs.

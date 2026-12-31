@@ -29,3 +29,12 @@
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .plan > div { animation: entree both ease-out; animation-timeline: view(); animation-range: entry 0% cover 40%; } } }
 @keyframes entree { from { opacity: 0; transform: translateY(80px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .plan { min-height: auto; padding-bottom: 3rem; } .film .porte { display: none; } }
+
+.outils { max-width: 64rem; margin: auto; padding: 5rem 1.25rem 2rem; color: #fff; }
+.outils > h2, .outils li { background: rgb(16 38 35 / .85); border: 1px solid rgb(255 255 255 / .24); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+.outils > h2 { width: fit-content; margin: 0 auto 1.25rem; padding: .9rem 1.6rem; border-radius: 1.75rem; font-size: clamp(1.4rem, 4vw, 2.1rem); line-height: 1.15; text-align: center; text-wrap: balance; }
+.outils ul { display: grid; gap: 1rem; }
+.outils li { padding: 1.5rem; border-radius: 1.75rem; }
+.outils h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .4rem; }
+.outils p { color: #dcebe6; }
+@media (min-width: 40rem) { .outils ul { grid-template-columns: 1fr 1fr; } }

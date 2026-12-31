@@ -2,15 +2,18 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { cookies } from "next/headers";
 import { Decor } from "@/components/Decor";
+import { SITE } from "@/domain/site";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--manrope", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: "Mon Dojo", template: "%s · Mon Dojo" },
   description: "Atteins tes objectifs, une mission par jour.",
   applicationName: "Mon Dojo",
   appleWebApp: { capable: true, title: "Mon Dojo" },
+  openGraph: { type: "website", locale: "fr_FR", siteName: "Mon Dojo", images: [{ url: "/icone-512.png", width: 512, height: 512, alt: "Mon Dojo" }] },
   icons: { icon: "/icone-192.png", apple: "/icone-180.png" },
 };
 /** Sombre par défaut. « auto » suit l'appareil, seulement si la personne l'a choisi. */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PiedPublic } from "@/components/PagePublique";
 
 export const metadata: Metadata = { title: "Confidentialité" };
 
@@ -29,9 +30,10 @@ export default function Confidentialite() {
         <li>L'app n'ajoute jamais ton adresse e-mail, ton prénom, les commentaires, les descriptions, tes notes, tes messages ou ta raison.</li><li>Si tu es dans une équipe, les titres de ses projets, tâches et événements en font partie. Un autre membre qui active l'IA peut donc envoyer les titres que tu as écrits dans l'équipe.</li>
         <li>Anthropic n'entraîne pas ses modèles avec ces données. Elles sont effacées après 30 jours, sauf obligation légale ou abus.</li><li>Elle ne modifie rien sans ta confirmation. Tu peux la désactiver à tout moment : tes conversations sont alors effacées de l'app.</li></ul></section>
       <section><h2>Sur ton appareil</h2><p>L'app utilise des cookies pour te garder connecté et retenir ton thème. Elle garde aussi tes pages du jour pour marcher sans réseau. La déconnexion efface ces pages.</p></section>
-      <section><h2>Combien de temps</h2><p>Tes données restent tant que ton compte existe. Les messages sont effacés quand le binôme se termine. Si tu quittes une équipe, ce que tu y as écrit y reste. Si tu supprimes ton compte, tes données personnelles sont effacées tout de suite. Ce que tu as mis dans une équipe avec d'autres personnes y reste, sans ton nom. Des copies de secours techniques peuvent exister encore quelques jours. Un signalement et les lignes des journaux sont gardés, mais ne sont plus reliés à ton compte.</p></section>
+      <section><h2>Combien de temps</h2><p>Tes données restent tant que ton compte existe. Les messages sont effacés quand le binôme se termine. Si tu quittes une équipe, ce que tu y as écrit y reste. Si tu supprimes ton compte, tes données personnelles sont effacées tout de suite. Ce que tu as mis dans une équipe avec d'autres personnes y reste, sans ton nom. Une copie de sauvegarde peut encore les contenir pendant 30 jours au plus. Un signalement et les lignes des journaux sont gardés, mais ne sont plus reliés à ton compte.</p></section>
       <section><h2>Tes droits</h2><p>Dans ton profil, tu peux corriger tes informations, télécharger tes données ou supprimer ton compte.{contact && <> Pour toute question : <a className="font-semibold underline" href={`mailto:${contact}`}>{contact}</a>.</>}</p></section>
       <Link className="btn-bord" href="/">Retour</Link>
+      <PiedPublic />
     </main>
   );
 }

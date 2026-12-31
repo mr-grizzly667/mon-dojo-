@@ -9,7 +9,9 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase, Vercel.
 | `src/domain` | Règles de calcul, sans base ni réseau |
 | `src/server` | Lecture des données et actions |
 | `supabase/migrations` | Tables, droits d'accès et fonctions |
-| `dev` | Base locale pour la démo et les essais |
+| `dev` | Base locale pour la démo et les essais, sauvegarde |
+| `tests` | Règles de calcul et sécurité de la base |
+| `e2e` | Parcours complets dans un navigateur, avec contrôle d'accessibilité |
 
 ## Choix importants
 
@@ -26,3 +28,11 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase, Vercel.
 - **L'administration est à part** : `src/app/administration`, avec ses propres lectures et actions. L'entrée est décidée par la base (`est_admin`) : nom dans `admins` et code du téléphone de moins de 12 heures. Chaque changement est noté dans `admin_logs`.
 - **Aucun paiement dans l'app.** Une offre se donne à la main. Un prestataire de paiement pourra plus tard remplir la même table `subscriptions`.
 - **Un nouveau module** prend place dans `src/app`, `src/domain` et `src/server` : on ne déplace pas l'existant.
+
+## Adresses
+
+`src/domain/acces.ts` range chaque premier mot d'adresse dans « public » ou « privé ». Une page privée renvoie un visiteur vers l'accueil public. Une adresse inconnue affiche « Cette page n'existe pas ». Un test refuse un nouveau dossier de `src/app` qui n'est pas rangé.
+
+## Vitesse
+
+La base Supabase est en Irlande (`eu-west-1`). `vercel.json` place le site à Dublin (`dub1`), dans la même région : chaque lecture évite un aller-retour vers l'Amérique. Si la base change de région, change aussi cette ligne.

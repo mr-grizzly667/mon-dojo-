@@ -6,6 +6,11 @@ Le guide pas à pas est dans [GUIDE.md](../GUIDE.md).
 2. Si une migration est nouvelle, elle est exécutée dans Supabase **avant** le code.
 3. Le code part sur `main` seulement quand tout est vert. Vercel met alors le site à jour.
 
+## Retour en arrière
+
+- **Code** : Vercel > Deployments > ancienne version > **Instant Rollback**.
+- **Données** : voir « Sauvegarder les données » dans [GUIDE.md](../GUIDE.md#sauvegarder-les-données). Fais une sauvegarde avant chaque migration.
+
 ## Site de test
 
 Il faut un **deuxième projet Supabase** : les essais ne doivent jamais toucher les vrais comptes.

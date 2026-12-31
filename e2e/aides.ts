@@ -1,0 +1,32 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+export const MDP = "essai-dojo-1";
+export async function entrer(page: Page, qui: "awa" | "koffi" | "ama") {
+  await page.goto("/connexion");
+  await page.getByLabel("Adresse e-mail").fill(`${qui}@exemple.test`);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
+  await page.getByRole("button", { name: "Me connecter" }).click();
+  await page.waitForURL((u) => u.pathname !== "/connexion");
+}
+export async function sInscrire(page: Page, prenom: string) {
+  await page.goto("/inscription");
+  await page.getByLabel("Prénom ou surnom").fill(prenom);
+  await page.getByLabel("Adresse e-mail").fill(`${prenom.toLowerCase()}-${Date.now()}@exemple.test`);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+}
+/** Rien ne dépasse de l'écran, et aucune erreur d'accessibilité WCAG 2.1 AA. */
+export async function controler(page: Page, ou: string) {
+  await expect(page.locator("h1").first(), ou).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${ou} dépasse de l'écran`).toBeLessThanOrEqual(0);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect.soft(violations.map((v) => `${v.id} : ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`), ou).toEqual([]);
+}
+/** Note les erreurs du navigateur pendant tout le test. */
+export function surveiller(page: Page) {
+  const erreurs: string[] = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.text())) erreurs.push(m.text()); });
+  return erreurs;
+}

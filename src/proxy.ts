@@ -1,7 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const PUBLIC = /^\/(bienvenue|connexion|inscription|mot-de-passe|auth|invitation|confidentialite|tarifs|api\/rappels)(\/|$)/;
+import { acces } from "@/domain/acces";
 
 const DEV = process.env.NODE_ENV === "development";
 const regles = (nonce: string) => [
@@ -33,7 +32,7 @@ export async function proxy(req: NextRequest) {
     },
   });
   const { data } = await sb.auth.getClaims();
-  if (!data?.claims && !PUBLIC.test(req.nextUrl.pathname)) {
+  if (!data?.claims && acces(req.nextUrl.pathname) === "prive") {
     // Un visiteur découvre d'abord le dojo ; un lien précis mène à la connexion.
     const redirection = NextResponse.redirect(new URL(req.nextUrl.pathname === "/" ? "/bienvenue" : "/connexion", req.url));
     res.cookies.getAll().forEach((c) => redirection.cookies.set(c));

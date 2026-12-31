@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { codeTotp } from "../dev/emulateur.mjs";
+import { MDP, entrer, sInscrire, surveiller } from "./aides";
+
+test("une nouvelle personne crée un objectif, puis un projet", async ({ page }) => {
+  const erreurs = surveiller(page), suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
+  await sInscrire(page, "Fatou"); await page.waitForURL("**/demarrage");
+  await reponse.fill("Courir 5 km sans m'arrêter"); await suivant.click();
+  await expect(page.getByText("Question 2 sur 6")).toBeVisible(); await reponse.fill("Pour ma santé"); await suivant.click();
+  await expect(page.getByText("Question 3 sur 6")).toBeVisible(); await reponse.fill("Courir 5 km en 35 minutes"); await suivant.click();
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click();
+  await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await page.getByRole("button", { name: "Partir de zéro" }).click();
+  await page.getByRole("button", { name: "Valider et commencer" }).click();
+  await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/objectifs"); await expect(page.getByText("Courir 5 km sans m'arrêter")).toBeVisible();
+
+  await page.goto("/projets/nouveau");
+  await page.getByLabel("Nom", { exact: false }).first().fill("Vendre mes gâteaux"); await page.getByRole("button", { name: "Créer le projet" }).click();
+  await page.waitForURL(/projets\/[0-9a-f-]{36}/);
+  await page.getByLabel("Quoi faire ?").fill("Choisir trois recettes"); await page.getByRole("button", { name: "Ajouter la tâche" }).click();
+  await page.getByRole("button", { name: "Terminer : Choisir trois recettes" }).click();
+  await expect(page.getByText("Tâches terminées : 1 sur 1")).toBeVisible();
+  await page.reload(); await expect(page.getByText("Tâches terminées : 1 sur 1")).toBeVisible();
+  expect(erreurs).toEqual([]);
+});
+
+test("une équipe : inviter, rejoindre, et rien ne fuit dehors", async ({ page, browser }) => {
+  await sInscrire(page, "Ali"); await page.waitForURL("**/demarrage");
+  await page.goto("/equipes"); await page.getByLabel("Nom de l'équipe").fill("Boutique"); await page.getByRole("button", { name: "Créer l'équipe" }).click();
+  await page.waitForURL(/equipes\/[0-9a-f-]{36}/); const equipe = page.url();
+  await page.getByRole("button", { name: "Créer un lien" }).click(); await page.getByRole("button", { name: "Copier le lien" }).click();
+  const lien = (await page.context().request.get(equipe).then((r) => r.text())).match(/\/invitation\/[A-Za-z0-9-]+/)![0];
+  await page.goto(`/projets/nouveau?equipe=${equipe.split("/").pop()}`); await page.getByLabel("Nom", { exact: false }).first().fill("Marché de samedi"); await page.getByRole("button", { name: "Créer le projet" }).click();
+  await page.waitForURL(/projets\/[0-9a-f-]{36}/); const projet = page.url();
+
+  const autre = await (await browser.newContext()).newPage();
+  await entrer(autre, "koffi");
+  // La page peut répondre 200 car elle s'affiche au fur et à mesure : c'est le contenu envoyé qui compte.
+  for (const [u, nom] of [[projet, "Marché de samedi"], [equipe, "Boutique"]]) {
+    await autre.goto(u); await expect(autre.getByRole("heading", { name: "Cette page n'existe pas" })).toBeVisible();
+    expect(await (await autre.request.get(u)).text()).not.toContain(nom);
+  }
+  await autre.goto(lien); await autre.getByRole("button", { name: "Rejoindre l'équipe" }).click(); await autre.waitForURL(/equipes\/[0-9a-f-]{36}/);
+  await autre.goto(projet); await expect(autre.getByRole("heading", { name: "Marché de samedi" })).toBeVisible();
+  expect((await autre.goto("/administration"))!.status()).toBe(404);
+  await autre.context().close();
+});
+
+test("une demande d'offre, de l'envoi à la réponse de l'administration", async ({ page, browser }, infos) => {
+  test.skip(infos.project.name !== "ordinateur", "un seul téléphone peut être relié à l'administration d'essai");
+  await sInscrire(page, "Moussa"); await page.waitForURL("**/demarrage");
+  await page.goto("/offre"); await page.getByRole("button", { name: "Envoyer ma demande" }).click(); await expect(page.getByRole("heading", { name: "Ta demande est envoyée" })).toBeVisible();
+
+  const chef = await (await browser.newContext()).newPage();
+  await entrer(chef, "ama"); await chef.goto("/administration"); await chef.waitForURL("**/administration/code");
+  await chef.getByRole("button", { name: "Relier mon téléphone" }).click();
+  const cle = (await chef.locator("[data-cle]").textContent())!;
+  await chef.getByLabel("Code à 6 chiffres").fill("000000"); await chef.getByRole("button", { name: "Entrer" }).click(); await expect(chef.getByText("Ce code n'est pas le bon")).toBeVisible();
+  await chef.getByLabel("Code à 6 chiffres").fill(codeTotp(cle)); await chef.getByRole("button", { name: "Entrer" }).click();
+  await chef.waitForURL((u) => u.pathname === "/administration");
+  await chef.locator("li, article, div").filter({ hasText: "Moussa" }).getByRole("link", { name: "Répondre" }).first().click(); await chef.waitForURL("**/personnes/*");
+  await chef.getByRole("button", { name: "Enregistrer l'offre" }).click(); await expect(chef.getByText("Offre donnée")).toBeVisible();
+  await chef.context().close();
+
+  await page.goto("/offre"); await expect(page.getByRole("heading", { name: "Premium" })).toBeVisible();
+  await page.goto("/notifications"); await expect(page.getByText("Premium").first()).toBeVisible();
+});
+
+test("télécharger ses données, puis supprimer son compte", async ({ page }) => {
+  await sInscrire(page, "Sira"); await page.waitForURL("**/demarrage");
+  const r = await page.request.get("/api/export"); expect(r.status()).toBe(200); expect(await r.text()).toContain("Sira");
+  await page.goto("/securite"); await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  await page.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER"); await page.getByLabel("Ton mot de passe").fill(MDP); await page.getByRole("button", { name: "Supprimer pour toujours" }).click();
+  await page.waitForURL("**/connexion**"); expect((await page.request.get("/profil", { maxRedirects: 0 })).status()).toBe(307);
+});

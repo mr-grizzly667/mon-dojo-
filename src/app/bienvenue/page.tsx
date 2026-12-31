@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PiedPublic } from "@/components/PagePublique";
 import { Film } from "./Film";
 import "./film.css";
 
 export const metadata: Metadata = { title: { absolute: "Mon Dojo : un objectif, une mission par jour" }, description: "Écris ton objectif. Mon Dojo le découpe en petites missions, et chaque étape réussie te donne une ceinture." };
+
+const OUTILS = [
+  ["Projets et tâches", "Range ton travail en tâches, en tableau Kanban et en jalons. L'avancement se calcule tout seul."],
+  ["Équipes", "Partage un projet, confie une tâche, commente. Chaque personne a son rôle."],
+  ["Calendrier et concentration", "Vois ta journée, ta semaine et ton mois. Lance un minuteur et garde le temps passé."],
+  ["Sensei Kaze", "Il te montre tes priorités et tes retards, à partir de tes vraies données."],
+] as const;
 
 export default function Bienvenue() {
   return (
@@ -27,13 +35,15 @@ export default function Bienvenue() {
         <section className="plan"><div><h2>De la blanche à la noire</h2><p>Chaque étape réussie change la couleur de ta ceinture. Il faut prouver ce que tu sais faire : les points seuls ne suffisent pas.</p></div></section>
         <section className="plan"><div><h2>Un jour manqué ? Le vent ne gronde pas.</h2><p>Un joker protège ta série chaque semaine. Et après une longue absence, Sensei Kaze te propose 12 petites minutes pour revenir.</p></div></section>
         <section className="plan"><div><h2>À deux, la lumière porte plus loin</h2><p>Invite une personne de confiance. Vous relevez un défi chaque semaine, et tu choisis exactement ce que tu partages.</p></div></section>
+        <section className="outils" data-fin-film=""><h2>Et tout ton travail au même endroit</h2>
+          <ul>{OUTILS.map(([nom, texte]) => <li key={nom}><h3>{nom}</h3><p>{texte}</p></li>)}</ul></section>
         <section className="flex min-h-svh flex-col items-center justify-center gap-5 p-6 text-center">
           <div className="flex w-full max-w-lg flex-col items-center gap-5 rounded-[2.5rem] border border-white/25 bg-[#102623]/85 p-8 text-white backdrop-blur-xl">
             <h2 className="text-4xl leading-tight">Ta première mission dure 10 minutes</h2>
             <p>Sans publicité. Tes données restent à toi, et tu peux tout effacer quand tu veux.</p>
             <Link className="btn w-full text-lg" href="/inscription">Créer mon compte</Link>
             <Link className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4" href="/connexion">J'ai déjà un compte</Link>
-            <p className="flex flex-wrap justify-center gap-x-6"><Link className="inline-flex min-h-12 items-center text-sm underline underline-offset-4" href="/tarifs">Tarifs</Link><Link className="inline-flex min-h-12 items-center text-sm underline underline-offset-4" href="/confidentialite">Confidentialité</Link></p>
+            <PiedPublic />
           </div>
         </section>
       </main>

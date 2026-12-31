@@ -35,6 +35,7 @@ Ouvre le lien de confirmation dans le même navigateur que celui de l'inscriptio
 | Commande | Rôle |
 |---|---|
 | `npm test` | Règles de calcul et sécurité de la base |
+| `npm run parcours` | Parcours complets dans Chrome, sur téléphone, tablette et ordinateur, avec un contrôle d'accessibilité. Lance `npm run build` avant, et arrête la démo |
 | `npm run types` | Erreurs de code |
 | `npm run build` | Compilation de production (demande `.env.local`) |
 
@@ -143,4 +144,5 @@ Le mode hors ligne marche sur le site en ligne, pas avec `npm run dev` ni `npm r
 - `src/server` : accès aux données et actions
 - `src/app`, `src/components` : écrans
 - `supabase/migrations` : tables et règles d'accès
-- `dev` : mode démo
+- `e2e` : parcours complets dans un navigateur
+- `dev` : mode démo, base d'essai et sauvegarde

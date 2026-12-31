@@ -12,11 +12,12 @@ export function Film() {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scene.current!, noeuds = el.querySelectorAll<SVGElement>("[data-ceinture]");
+    const fin = document.querySelector<HTMLElement>("[data-fin-film]")!; // la suite de la page reste dans la nuit
     const fixe = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let image = 0;
     const jouer = () => {
       image = 0;
-      const p = fixe ? .3 : borne(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+      const p = fixe ? .3 : borne(scrollY / Math.max(1, fin.offsetTop - innerHeight * .2));
       const v: Record<string, number> = {
         "--p": p, "--portes": entre(p, .02, .2), "--jour": entre(p, .14, .3), "--soir": entre(p, .46, .6), "--nuit": entre(p, .7, .84),
         "--soleil": Math.sin(borne(p / .68) * Math.PI), "--pluie": entre(p, .5, .58) * (1 - entre(p, .68, .74)),

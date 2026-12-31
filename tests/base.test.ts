@@ -40,6 +40,8 @@ describe("isolation entre deux personnes", () => {
     await en(awa, (t) => terminer(t, mission));
   });
   it("active RLS sur toutes les tables", async () => {
+    const { rows: ouvertes } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1");
+    expect(ouvertes.map((r: { proname: string }) => r.proname)).toEqual(["oublier_appareils", "prendre_avis", "prendre_rappels"]);
     const { rows } = await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
     expect(rows).toEqual([]);
   });

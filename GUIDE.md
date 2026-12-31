@@ -35,7 +35,15 @@ Sans service d'envoi, Supabase n'envoie des e-mails qu'aux membres de ton projet
 
 ### 3. Afficher une adresse de contact (conseillé)
 
-Dans Vercel, ajoute la variable `CONTACT_EMAIL` avec l'adresse que tu acceptes de rendre publique. Redéploie. Elle s'affiche sur la page Confidentialité.
+Dans Vercel, ajoute ces variables, puis redéploie :
+
+| Variable | Où elle s'affiche |
+|---|---|
+| `CONTACT_EMAIL` | Pages Contact et Confidentialité. Choisis une adresse que tu acceptes de rendre publique |
+| `RESPONSABLE` | Conditions d'utilisation : ton nom ou celui de ton entreprise |
+| `PAYS` | Conditions d'utilisation : le pays dont la loi s'applique |
+
+Avant de vendre une offre, fais relire la page **Conditions** par une personne compétente.
 
 ## B. Installer l'app sur un téléphone
 
@@ -93,6 +101,43 @@ N'utilise jamais la clé **secret** de Supabase : l'app n'en a pas besoin.
 | Le site ne répond plus après une longue absence | Supabase met en pause les projets gratuits inactifs. Ouvre ton projet et réactive-le. |
 
 Pour lire les signalements entre binômes : Supabase > **Table Editor** > `reports`.
+
+## Sauvegarder les données
+
+L'offre gratuite de Supabase ne fait **aucune sauvegarde**. Fais-en une chaque semaine, et avant chaque migration.
+
+### La première fois
+
+1. Dans Supabase, ouvre ton projet et clique sur **Connect**. Choisis **Direct**, puis **Session pooler**, et copie le lien.
+2. Dans le fichier `.env.local`, écris `SAUVEGARDE_LIEN=` suivi de ce lien. Enlève `:[YOUR-DATABASE-PASSWORD]`.
+3. Mot de passe de la base oublié ? Supabase > **Database** > **Settings** > **Reset database password**. Le site ne s'en sert pas : il continue de marcher.
+
+### Faire une sauvegarde
+
+```powershell
+npm run sauvegarde
+```
+
+Écris le mot de passe de la base. Il reste invisible. L'outil copie la base sans rien y changer, la remet dans une base d'essai pour vérifier la copie, puis affiche **SAUVEGARDE RÉUSSIE**.
+
+- Le fichier va dans `Documents\Sauvegardes Mon Dojo`.
+- Il contient les données de tout le monde : garde-le pour toi. Copie-le aussi sur une clé USB rangée en lieu sûr.
+- Les copies de plus de 30 jours sont effacées de ce dossier à chaque sauvegarde réussie, comme promis dans la page Confidentialité. Efface aussi celles de la clé USB.
+- Si une personne supprime son compte, ne remets pas ses données après une restauration.
+
+### Remettre une sauvegarde
+
+À faire seulement si le projet Supabase est perdu ou abîmé. L'outil refuse une base qui contient déjà des comptes.
+
+1. Crée un **nouveau** projet Supabase, région **Ireland**. Exécute toutes les migrations dans l'ordre (partie D).
+2. Lance la commande avec le nom de ton fichier, puis colle le lien du nouveau projet :
+
+```powershell
+npm run sauvegarde -- restaurer "C:\chemin\vers\mon-dojo-2026-12-31-180000.json.gz"
+```
+
+3. Refais les réglages Supabase de la partie D (adresses, e-mails, rappels), change les deux clés Supabase dans Vercel, puis redéploie.
+4. Chacun se reconnecte avec son mot de passe habituel. Avant une vraie urgence, entraîne-toi une fois sur un projet de test.
 
 ## Brancher l'IA (facultatif et payant)
 

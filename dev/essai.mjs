@@ -49,7 +49,7 @@ async function preparer(db, hacher) {
 
 const ia = await demarrerFausseIA(54322); // jamais la vraie : aucun coût pendant les essais
 const base = await demarrerEmulateur({ port: 54321, preparer });
-const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", "3000", "-H", "localhost"], {
+const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.env.PROD ? "start" : "dev", "-p", "3000", "-H", "localhost"], {
   stdio: "inherit",
   env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "demo", NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
     ANTHROPIC_API_KEY: process.env.SANS_IA ? "" : "essai", ANTHROPIC_BASE_URL: "http://127.0.0.1:54322" },

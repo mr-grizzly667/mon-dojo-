@@ -33,8 +33,8 @@ export function Semaine({ jours, aujourdhui }: { jours: JourSemaine[]; aujourdhu
         const ici = x.jour === choisi, n = x.missions.length;
         return (
           <button key={x.jour} aria-pressed={ici} onClick={() => setChoisi(x.jour)}
-            aria-label={`${dire(x.jour)}${x.jour === aujourdhui ? ", aujourd'hui" : ""} : ${n ? `${x.faites} ${x.faites > 1 ? "missions faites" : "mission faite"} sur ${n}` : "rien de prévu"}`}
-            className={`flex flex-col items-center gap-1.5 rounded-2xl py-2 text-sm transition-colors ${ici ? "bg-teinte font-bold" : ""}`}>
+            className={`relative flex flex-col items-center gap-1.5 rounded-2xl py-2 text-sm transition-colors ${ici ? "bg-teinte font-bold" : ""}`}>
+            <span className="sr-only">{`${dire(x.jour)}${x.jour === aujourdhui ? ", aujourd'hui" : ""} : ${n ? `${x.faites} ${x.faites > 1 ? "missions faites" : "mission faite"} sur ${n}` : "rien de prévu"}`}</span>
             <span className="text-doux" aria-hidden="true">{"LMMJVSD"[jours.indexOf(x)]}</span>
             <span aria-hidden="true" className={`grid size-9 place-items-center rounded-full tabular-nums ${x.etat === "fait" ? "bg-vent font-bold text-sur" : x.etat === "encours" || x.etat === "prevu" ? "border-2 border-vent" : x.etat === "passe" ? "border-2 border-dashed border-doux" : ""}`}>{SIGNES[x.etat] || Number(x.jour.slice(8))}</span>
             <span aria-hidden="true" className={`size-1.5 rounded-full ${x.jour === aujourdhui ? "bg-soleil" : ""}`} />
