@@ -21,8 +21,11 @@ async function preparerBase(db) {
     create schema if not exists auth;
     create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text unique not null,
       mot_de_passe text, raw_user_meta_data jsonb not null default '{}', created_at timestamptz not null default now());
+    alter table auth.users add column if not exists facteurs jsonb;
     create or replace function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
+    create or replace function auth.jwt() returns jsonb language sql stable as
+      $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     grant usage on schema auth to anon, authenticated;
     create schema if not exists storage;
     create table if not exists storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -45,9 +48,10 @@ async function preparerBase(db) {
   return db;
 }
 
-/** Exécute une action avec les droits d'une personne (ou d'un visiteur si `id` est null). */
-export const enTantQue = (db, id, action) => db.transaction(async (tx) => {
+/** Exécute une action avec les droits d'une personne (ou d'un visiteur si `id` est null). `jeton` : niveau de connexion, comme chez Supabase. */
+export const enTantQue = (db, id, action, jeton = {}) => db.transaction(async (tx) => {
   await tx.query("select set_config('request.jwt.sub', $1, true)", [id ?? ""]);
+  await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: id, aal: "aal1", ...jeton })]);
   await tx.exec(`set local role ${id ? "authenticated" : "anon"}`);
   return action(tx);
 });

@@ -4,6 +4,7 @@ import { Onglets } from "@/components/Onglets";
 import { dire, duree } from "@/domain/dates";
 import { FENETRES, type Fenetre } from "@/domain/productivite/statistiques";
 import { statistiques } from "@/server/lecture-productivite";
+import { monOffre } from "@/server/lecture-offre";
 import { OngletsEvolution } from "../evolution/Onglets";
 import { Avancement } from "../projets/Etiquettes";
 import { Barres, type Barre } from "./Barres";
@@ -11,7 +12,8 @@ import { Barres, type Barre } from "./Barres";
 export const metadata: Metadata = { title: "Statistiques" };
 
 export default async function Statistiques({ searchParams }: { searchParams: Promise<{ par?: string | string[] }> }) {
-  const f: Fenetre = (await searchParams).par === "mois" ? "mois" : "semaines", { s, projets, cibles, retardMissions, retardTaches } = await statistiques(f);
+  const [{ par }, { offre }] = await Promise.all([searchParams, monOffre()]);
+  const f: Fenetre = par === "mois" && offre.stats_longues ? "mois" : "semaines", { s, projets, cibles, retardMissions, retardTaches } = await statistiques(f);
   const nomme = (debut: string) => {
     const mois = (month: "long" | "narrow") => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month, ...(month === "long" && { year: "numeric" }) }).format(new Date(`${debut}T00:00:00Z`));
     return f === "mois" ? { court: mois("narrow"), long: mois("long") } : { court: `${Number(debut.slice(8))}/${Number(debut.slice(5, 7))}`, long: `semaine du ${dire(debut, true)}` };
@@ -28,8 +30,9 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
     <div className="large flex flex-col gap-4">
       <h1>Évolution</h1>
       <OngletsEvolution ici="ensemble" />
-      <nav aria-label="Période"><ul className="flex flex-wrap gap-2">{(Object.keys(FENETRES) as Fenetre[]).map((x) => <li key={x}><Link scroll={false} href={`/statistiques${x === "mois" ? "?par=mois" : ""}`} aria-current={x === f ? "true" : undefined}
-        className={`flex min-h-11 items-center rounded-2xl border px-4 ${x === f ? "border-vent bg-vent font-bold text-sur" : "border-doux bg-plein"}`}>{FENETRES[x].nom}</Link></li>)}</ul></nav>
+      <nav aria-label="Période"><ul className="flex flex-wrap gap-2">{(Object.keys(FENETRES) as Fenetre[]).filter((x) => x === "semaines" || offre.stats_longues).map((x) => <li key={x}><Link scroll={false} href={`/statistiques${x === "mois" ? "?par=mois" : ""}`} aria-current={x === f ? "true" : undefined}
+        className={`flex min-h-11 items-center rounded-2xl border px-4 ${x === f ? "border-vent bg-vent font-bold text-sur" : "border-doux bg-plein"}`}>{FENETRES[x].nom}</Link></li>)}
+        {!offre.stats_longues && <li><Link className="btn-texte" href="/offre">Voir sur 12 mois avec une autre offre</Link></li>}</ul></nav>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{chiffres.map(([v, nom, detail]) => (
         <div key={nom} className="carte flex flex-col"><dt className="order-2">{nom}<span className="block text-sm text-doux">{detail}</span></dt><dd className="text-2xl font-bold tracking-tight">{v}</dd></div>))}</dl>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">

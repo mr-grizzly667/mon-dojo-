@@ -8,27 +8,59 @@ const id = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`Nom refu
 const hacher = (mdp, sel = randomBytes(16).toString("hex")) => `${sel}:${scryptSync(mdp, sel, 32).toString("hex")}`;
 const verifier = (mdp, h) => timingSafeEqual(Buffer.from(hacher(mdp, h.split(":")[0])), Buffer.from(h));
 
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/** Code à 6 chiffres d'une application d'authentification (RFC 6238), pour `quand` en millisecondes. */
+export function codeTotp(secret, quand = Date.now()) {
+  const bits = [...secret].map((c) => BASE32.indexOf(c).toString(2).padStart(5, "0")).join(""), cle = Buffer.from(bits.match(/.{8}/g).map((x) => parseInt(x, 2)));
+  const compteur = Buffer.alloc(8); compteur.writeBigUInt64BE(BigInt(Math.floor(quand / 30_000)));
+  const h = createHmac("sha1", cle).update(compteur).digest(), i = h[19] & 15;
+  return String((h.readUInt32BE(i) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
 export async function demarrerEmulateur({ dossier, port, preparer }) {
   const db = await ouvrirBase(dossier);
   await preparer?.(db, hacher);
   const secret = randomBytes(32);
   const signer = (s) => createHmac("sha256", secret).update(s).digest("base64url");
-  const jeton = (sub, sec, usage = "authenticated") => {
-    const t = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, role: usage, aud: usage, exp: Math.floor(Date.now() / 1000) + sec, jti: randomUUID() })}`;
+  const jeton = (sub, sec, usage = "authenticated", niveau = {}) => {
+    const t = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ ...niveau, sub, role: usage, aud: usage, exp: Math.floor(Date.now() / 1000) + sec, jti: randomUUID() })}`;
     return `${t}.${signer(t)}`;
   };
-  const lire = (t, usage = "authenticated") => {
+  const lire = (t, usage) => contenu(t, usage)?.sub ?? null;
+  const contenu = (t, usage = "authenticated") => {
     const [a, b, c] = (t ?? "").split(".");
     if (!c || signer(`${a}.${b}`) !== c) return null;
     const p = JSON.parse(Buffer.from(b, "base64url"));
-    return p.exp > Date.now() / 1000 && p.role === usage ? p.sub : null;
+    return p.exp > Date.now() / 1000 && p.role === usage ? p : null;
   };
-  const publique = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: u.created_at, app_metadata: {}, user_metadata: u.raw_user_meta_data, created_at: u.created_at });
-  const session = (u) => ({ access_token: jeton(u.id, 3600), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: jeton(u.id, 2592000, "refresh"), user: publique(u) });
+  const publique = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: u.created_at, app_metadata: {}, user_metadata: u.raw_user_meta_data, created_at: u.created_at,
+    factors: (u.facteurs ?? []).map(({ secret: _, ...f }) => ({ ...f, factor_type: "totp" })) });
+  const MDP = () => ({ aal: "aal1", amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }] });
+  const session = (u, niveau = MDP()) => ({ access_token: jeton(u.id, 3600, "authenticated", niveau), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: jeton(u.id, 2592000, "refresh", niveau), user: publique(u) });
   const un = async (sql, p) => (await db.query(sql, p)).rows[0];
   const refus = (code, msg) => ({ statut: 400, corps: { code: 400, error_code: code, msg } });
 
-  async function auth(chemin, url, corps, moi) {
+  async function auth(chemin, url, corps, moi, infos) {
+    const [, facteur, action] = chemin.match(/^factors(?:\/([^/]+))?(?:\/(\w+))?$/) ?? [];
+    if (chemin.startsWith("factors")) {
+      const u = moi && (await un("select * from auth.users where id = $1", [moi]));
+      if (!u) return { statut: 401, corps: { msg: "Session invalide" } };
+      const garder = (l) => db.query("update auth.users set facteurs = $1 where id = $2", [JSON.stringify(l), moi]), l = u.facteurs ?? [], f = l.find((x) => x.id === facteur);
+      // Comme Supabase : une fois un téléphone relié, il faut son code pour en ajouter ou en retirer un.
+      if (!action && l.some((x) => x.status === "verified") && infos?.aal !== "aal2") return { statut: 403, corps: { code: 403, error_code: "insufficient_aal", msg: "AAL2 required" } };
+      if (!facteur) {
+        const secret = [...randomBytes(32)].map((x) => BASE32[x % 32]).join(""), nouveau = { id: randomUUID(), friendly_name: corps.friendly_name ?? "", status: "unverified", secret };
+        await garder([...l, nouveau]);
+        const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="white"/><text x="50" y="54" font-size="11" text-anchor="middle">Essai local</text></svg>`;
+        return { corps: { id: nouveau.id, type: "totp", friendly_name: nouveau.friendly_name, totp: { qr_code: qr, secret, uri: `otpauth://totp/essai?secret=${secret}` } } };
+      }
+      if (!f) return refus("mfa_factor_not_found", "Factor not found");
+      if (!action) { await garder(l.filter((x) => x !== f)); return { corps: { id: f.id } }; }
+      if (action === "challenge") return { corps: { id: randomUUID(), type: "totp", expires_at: Math.floor(Date.now() / 1000) + 300 } };
+      if (![0, 30_000, -30_000].some((d) => codeTotp(f.secret, Date.now() + d) === corps.code)) return { statut: 422, corps: { code: 422, error_code: "mfa_verification_failed", msg: "Invalid TOTP code entered" } };
+      await garder(l.map((x) => (x === f ? { ...x, status: "verified" } : x)));
+      return { corps: session(await un("select * from auth.users where id = $1", [moi]), { aal: "aal2", amr: [...(infos?.amr ?? []).filter((a) => a.method !== "totp"), { method: "totp", timestamp: Math.floor(Date.now() / 1000) }] }) };
+    }
     if (chemin === "signup") {
       if (await un("select 1 from auth.users where email = $1", [corps.email])) return refus("user_already_exists", "User already registered");
       return { corps: session(await un("insert into auth.users (email, mot_de_passe, raw_user_meta_data) values ($1, $2, $3) returning *", [corps.email, hacher(corps.password), JSON.stringify(corps.data ?? {})])) };
@@ -38,7 +70,9 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
       const u = parMdp ? await un("select * from auth.users where email = $1", [corps.email])
         : await un("select * from auth.users where id = $1", [lire(corps.refresh_token, "refresh")]);
       if (!u || (parMdp && !verifier(corps.password, u.mot_de_passe))) return refus("invalid_credentials", "Invalid login credentials");
-      return { corps: session(u) };
+      if (parMdp) return { corps: session(u) };
+      const { aal, amr } = contenu(corps.refresh_token, "refresh");
+      return { corps: session(u, { aal, amr }) };
     }
     if (chemin === "user") {
       if (!moi) return { statut: 401, corps: { msg: "Session invalide" } };
@@ -68,7 +102,7 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
     return { ou: ou.length ? ` where ${ou.join(" and ")}` : "", v };
   }
 
-  async function donnees(chemin, req, url, corps, moi) {
+  async function donnees(chemin, req, url, corps, moi, infos) {
     return enTantQue(db, moi, async (tx) => {
       if (chemin.startsWith("rpc/")) {
         const nom = chemin.slice(4);
@@ -106,7 +140,7 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
       const { rows } = await tx.query(`select coalesce(json_agg(t), '[]') r from (select ${cols} from ${table}${ou}${tri.length ? ` order by ${tri}` : ""} limit ${lim} offset ${saut}) t`, v);
       const r = rows[0].r;
       return rendre(r);
-    });
+    }, infos ?? {});
   }
 
   /** Stockage : mêmes adresses que Supabase, fichiers gardés dans la base de démo. */
@@ -140,11 +174,11 @@ export async function demarrerEmulateur({ dossier, port, preparer }) {
       if (req.method === "OPTIONS") return envoyer({ statut: 204 });
       const morceaux = []; for await (const m of req) morceaux.push(m);
       const octets = Buffer.concat(morceaux);
-      const moi = lire(req.headers.authorization?.replace("Bearer ", ""));
+      const infos = contenu(req.headers.authorization?.replace("Bearer ", "")), moi = infos?.sub ?? null;
       const [, zone, , ...reste] = url.pathname.split("/");
       if (zone === "storage") return envoyer(await stockage(decodeURIComponent(reste.join("/")), req, url, octets, moi));
       const corps = octets.length ? JSON.parse(octets.toString()) : null;
-      envoyer(zone === "auth" ? await auth(reste.join("/"), url, corps, moi) : await donnees(reste.join("/"), req, url, corps, moi));
+      envoyer(zone === "auth" ? await auth(reste.join("/"), url, corps, moi, infos) : await donnees(reste.join("/"), req, url, corps, moi, infos));
     } catch (e) { envoyer({ statut: 400, corps: { code: e.code ?? "DEMO", message: e.message } }); }
   });
   await new Promise((ok, ko) => { serveur.once("error", ko); serveur.listen(port, "127.0.0.1", ok); });

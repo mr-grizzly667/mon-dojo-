@@ -22,7 +22,7 @@ Le mode démo n'envoie aucun e-mail. Il ne doit jamais être mis en ligne. `Ctrl
 ## 2. Utiliser le vrai Supabase
 
 1. Crée un projet sur https://supabase.com et garde le mot de passe de la base en lieu sûr.
-2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql`, `0005_progression.sql`, `0006_binome.sql`, `0007_rappels.sql`, `0008_compte.sql`, `0009_espaces.sql`, `0010_projets.sql`, `0011_productivite.sql`, `0012_collaboration.sql` et `0013_assistant.sql`, dans cet ordre et une seule fois chacun. Pour une mise à jour, exécute seulement les nouveaux fichiers, **avant** de mettre le code en ligne.
+2. Ouvre **SQL Editor**. Colle et exécute `supabase/migrations/0001_socle.sql`, puis `0002_modeles.sql`, `0003_import.sql`, `0004_fichiers.sql`, `0005_progression.sql`, `0006_binome.sql`, `0007_rappels.sql`, `0008_compte.sql`, `0009_espaces.sql`, `0010_projets.sql`, `0011_productivite.sql`, `0012_collaboration.sql`, `0013_assistant.sql` et `0014_offres.sql`, dans cet ordre et une seule fois chacun. Pour une mise à jour, exécute seulement les nouveaux fichiers, **avant** de mettre le code en ligne.
 3. Dans **Authentication > URL Configuration**, mets `http://localhost:3000` comme Site URL et ajoute `http://localhost:3000/**` aux Redirect URLs.
 4. Copie `.env.example` sous le nom `.env.local`. Remplis l'adresse du projet et la clé **publishable**. N'y mets jamais la clé secrète.
 5. Lance `npm run dev`.
@@ -98,7 +98,11 @@ Les signalements se lisent dans Supabase, table `reports`.
 
 ## Assistant IA (facultatif)
 
-Sans clé, la page Sensei Kaze montre les conseils calculés par le site. Pour brancher l'IA, suis « Brancher l'IA » dans [GUIDE.md](GUIDE.md). Les limites se règlent dans la table `ai_settings`, expliquée dans [docs/database.md](docs/database.md).
+Sans clé, la page Sensei Kaze montre les conseils calculés par le site. Pour brancher l'IA, suis « Brancher l'IA » dans [GUIDE.md](GUIDE.md). Le quota de chaque offre et le plafond du site se règlent dans l'administration.
+
+## Offres et administration
+
+Il n'y a aucun paiement automatique. Une personne envoie une demande depuis Plus > Mon offre, tu reçois l'argent toi-même, puis tu donnes l'offre dans `/administration`. Pour ouvrir l'administration la première fois, suis « Ouvrir l'administration » dans [GUIDE.md](GUIDE.md).
 4. Dans l'app, ouvre Profil > Régler mes rappels, active l'appareil, puis touche « Envoyer un essai ».
 
 - Choisis une heure proche : le rappel arrive 5 minutes plus tard au plus.
@@ -112,6 +116,14 @@ Sans clé, la page Sensei Kaze montre les conseils calculés par le site. Pour b
 
 - Ouvre Plus > Sensei Kaze, active l'IA, demande un planning, coche deux lignes et enregistre.
 - Écris « panne », « refus », « longue » ou « credit » dans la question : chaque message doit être clair, et la demande n'est pas comptée.
+
+### Offres et administration
+
+`npm run essai` crée aussi `ama@exemple.test`, qui administre le site d'essai.
+
+- Avec Awa, crée un 6e projet actif : l'app refuse, et tout le reste marche encore. Envoie une demande d'offre.
+- Avec Ama, ouvre `/administration`, relie un téléphone, réponds à la demande, puis lis le journal.
+- Avec Awa ou Koffi, ouvre `/administration` : la page n'existe pas.
 
 ### Hors ligne et compte
 

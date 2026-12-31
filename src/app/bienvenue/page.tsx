@@ -33,7 +33,7 @@ export default function Bienvenue() {
             <p>Sans publicité. Tes données restent à toi, et tu peux tout effacer quand tu veux.</p>
             <Link className="btn w-full text-lg" href="/inscription">Créer mon compte</Link>
             <Link className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4" href="/connexion">J'ai déjà un compte</Link>
-            <Link className="inline-flex min-h-12 items-center text-sm underline underline-offset-4" href="/confidentialite">Confidentialité</Link>
+            <p className="flex flex-wrap justify-center gap-x-6"><Link className="inline-flex min-h-12 items-center text-sm underline underline-offset-4" href="/tarifs">Tarifs</Link><Link className="inline-flex min-h-12 items-center text-sm underline underline-offset-4" href="/confidentialite">Confidentialité</Link></p>
           </div>
         </section>
       </main>

@@ -108,7 +108,7 @@ describe("progression", () => {
 describe("limites et compte", () => {
   it("refuse les volumes abusifs et les dates inversées", async () => {
     const p = await projet(awa, perso), t = await tache(awa, p, perso);
-    await expect(req(awa, "insert into public.projects (workspace_id, nom, icone) select $1, 'P', 'x' from generate_series(1, 200)", perso)).rejects.toThrow("LIMITE_ATTEINTE");
+    await expect(req(awa, "insert into public.projects (workspace_id, nom, icone, statut) select $1, 'P', 'x', 'pause' from generate_series(1, 200)", perso)).rejects.toThrow("LIMITE_ATTEINTE");
     await expect(req(awa, "insert into public.tasks (project_id, workspace_id, titre) select $1, $2, 'T' from generate_series(1, 1000)", p, perso)).rejects.toThrow("LIMITE_ATTEINTE");
     await expect(req(awa, "insert into public.milestones (project_id, workspace_id, titre) select $1, $2, 'J' from generate_series(1, 51)", p, perso)).rejects.toThrow("LIMITE_ATTEINTE");
     await expect(sous(awa, t, perso, 51, 0)).rejects.toThrow("LIMITE_ATTEINTE");

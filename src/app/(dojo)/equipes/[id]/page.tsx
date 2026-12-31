@@ -7,6 +7,7 @@ import { aujourdhui, dire } from "@/domain/dates";
 import { AIDE_ROLES, peutGerer, ROLES, rolesADonner } from "@/domain/equipe/schema";
 import { annulerInvitationEquipe, inviterMembre, renommerEquipe, retirerMembre, supprimerEquipe } from "@/server/equipes";
 import { equipe, equipes } from "@/server/lecture-equipes";
+import { droitsEquipe } from "@/server/lecture-offre";
 import { moi } from "@/server/supabase";
 import { Confirmer } from "../../projets/Actions";
 import { Choix } from "../../projets/Champs";
@@ -22,10 +23,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function PageEquipe({ params }: Params) {
   const [{ id }, { profil }] = await Promise.all([params, moi()]), e = await equipe(id);
   if (!e) notFound();
+  const droits = await droitsEquipe(e.id);
   const aDonner = rolesADonner(e.role), gere = aDonner.length > 0, seul = e.membres.length === 1;
   const seulProprietaire = e.role === "proprietaire" && e.membres.filter((m) => m.role === "proprietaire").length === 1;
   const libres = e.suivi.get(null)?.ouvertes ?? 0, n = e.projets.length;
   const travail = (m: string) => {
+    if (!droits.suivi) return null;
     const s = e.suivi.get(m), t = [s?.ouvertes && `${s.ouvertes} à faire`, s?.terminees && `${s.terminees} ${s.terminees > 1 ? "terminées" : "terminée"} cette semaine`].filter(Boolean).join(" · ");
     return <span className="block text-sm text-doux">{t || "Aucune tâche en cours"}{!!s?.en_retard && <span className="font-bold text-alerte"> · {s.en_retard} en retard</span>}</span>;
   };
@@ -41,7 +44,7 @@ export default async function PageEquipe({ params }: Params) {
             {libres > 0 && <p className="text-sm text-doux">{libres > 1 ? `${libres} tâches n'ont pas encore de responsable.` : "Une tâche n'a pas encore de responsable."}</p>}
             {e.role !== "lecteur" && <Link className="btn-bord self-start" href={`/projets/nouveau?equipe=${e.id}`}>Créer un projet d'équipe</Link>}
           </section>
-          <section className="carte flex flex-col gap-1"><h2>{seul ? "Membres" : `${e.membres.length} membres`}</h2>
+          <section className="carte flex flex-col gap-1"><h2>{seul ? "Membres" : `${e.membres.length} membres`}</h2><p className="text-sm text-doux">Offre {droits.offre} : {droits.membres_max} {droits.membres_max > 1 ? "personnes" : "personne"} au plus.{e.role === "proprietaire" && !droits.suivi && <> Pour voir le travail de chaque membre, <Link className="font-semibold text-vent underline underline-offset-4" href="/offre">change d'offre</Link>.</>}</p>
             <ul className="divide-y divide-trait">{e.membres.map((m) => {
               const cible = m.id !== profil.id && peutGerer(e.role, m.role);
               return <li key={m.id} className="flex flex-col gap-2 py-3">
@@ -55,8 +58,9 @@ export default async function PageEquipe({ params }: Params) {
         <div className="flex min-w-0 flex-col gap-4">
           {gere && <section className="carte flex flex-col gap-4"><h2>Inviter quelqu'un</h2>
             <p className="text-sm text-doux">Chaque lien sert à une seule personne, pendant 7 jours. Envoie-le seulement à la personne que tu veux inviter.</p>
-            <Formulaire action={inviterMembre.bind(null, e.id)} bouton="Créer un lien"><Choix nom="role" label="Rôle" options={Object.fromEntries(aDonner.filter((r) => r !== "proprietaire").map((r) => [r, ROLES[r]]))} defaultValue="membre" />
-              <ul className="flex flex-col gap-1 text-sm text-doux">{aDonner.filter((r) => r !== "proprietaire").map((r) => <li key={r}><strong>{ROLES[r]}.</strong> {AIDE_ROLES[r]}</li>)}</ul></Formulaire>
+            {!droits.place ? <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">L'équipe est complète avec l'offre {droits.offre}. {e.role === "proprietaire" ? <Link className="underline underline-offset-4" href="/offre">Voir mon offre</Link> : "Un propriétaire peut changer d'offre."}</p>
+              : <Formulaire action={inviterMembre.bind(null, e.id)} bouton="Créer un lien"><Choix nom="role" label="Rôle" options={Object.fromEntries(aDonner.filter((r) => r !== "proprietaire").map((r) => [r, ROLES[r]]))} defaultValue="membre" />
+              <ul className="flex flex-col gap-1 text-sm text-doux">{aDonner.filter((r) => r !== "proprietaire").map((r) => <li key={r}><strong>{ROLES[r]}.</strong> {AIDE_ROLES[r]}</li>)}</ul></Formulaire>}
             {e.invitations.length > 0 && <div className="flex flex-col gap-2"><h3>Liens en attente</h3>
               <ul className="divide-y divide-trait">{e.invitations.map((i) => (
                 <li key={i.id} className="flex flex-col gap-2 py-3"><p><strong>{ROLES[i.role]}</strong><span className="text-sm text-doux"> · jusqu'au {dire(aujourdhui(profil.fuseau, new Date(i.expire_le)))}</span></p>

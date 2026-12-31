@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { lireCodeEquipe } from "@/domain/equipe/schema";
 import { lienRecent } from "@/domain/session";
-import { creerClient, moi } from "./supabase";
+import { connecte, creerClient, moi } from "./supabase";
 import type { Retour } from "./types";
 
 const email = z.email("Cette adresse e-mail n'est pas valide.").trim().toLowerCase();
@@ -21,6 +21,7 @@ function traduire(code?: string) {
     case "user_already_exists": case "email_exists": return "Un compte existe déjà avec cette adresse. Connecte-toi.";
     case "weak_password": return "Ce mot de passe est trop facile à deviner. Choisis-en un autre.";
     case "same_password": return "Choisis un mot de passe différent de l'ancien.";
+    case "insufficient_aal": return "Ce compte est protégé par ton téléphone. Ouvre d'abord l'administration, donne ton code, puis recommence.";
     case "over_email_send_rate_limit": case "over_request_rate_limit": return "Trop d'essais. Attends quelques minutes, puis recommence.";
     default: return "La demande n'a pas abouti. Vérifie ta connexion et réessaie.";
   }
@@ -70,7 +71,7 @@ export async function demanderLien(_: Retour, f: FormData): Promise<Retour> {
 /** Vérifie le mot de passe actuel, sans toucher à la session en cours. Rend un message en cas de refus. */
 async function refuserMotDePasse(actuel: unknown): Promise<string | undefined> {
   if (typeof actuel !== "string" || !actuel || actuel.length > 200) return "Écris ton mot de passe actuel.";
-  const { sb } = await moi();
+  const { sb } = await connecte();
   const limite = await sb.rpc("limiter", { p_action: "mot_de_passe", p_max: 10 });
   if (limite.error) return limite.error.message.includes("TROP_DE_REQUETES") ? "Trop d'essais. Réessaie dans une heure." : traduire();
   const { data } = await sb.auth.getUser();
@@ -111,7 +112,7 @@ export async function supprimerCompte(mot: string, actuel: string): Promise<Reto
   if (typeof mot !== "string" || mot.trim().toUpperCase() !== "SUPPRIMER") return { erreur: "Écris SUPPRIMER pour confirmer." };
   const refus = await refuserMotDePasse(actuel);
   if (refus) return { erreur: refus };
-  const { sb, profil } = await moi(), stock = sb.storage.from("programmes");
+  const { sb, profil } = await connecte(), stock = sb.storage.from("programmes");
   // Un fichier peut rester si un import a été interrompu.
   const { data: fichiers } = await stock.list(profil.id);
   if (fichiers?.length) await stock.remove(fichiers.map((f) => `${profil.id}/${f.name}`));

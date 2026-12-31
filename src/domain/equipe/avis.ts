@@ -2,10 +2,10 @@ import { dire, duree } from "../dates";
 import { heure } from "../productivite/calendrier";
 import { ROLES, type Role } from "./schema";
 
-export type TypeAvis = "tache_confiee" | "commentaire" | "mention" | "membre_arrive" | "role_change" | "retire" | "equipe_supprimee" | "echeance" | "retard" | "evenement" | "resume";
+export type TypeAvis = "tache_confiee" | "commentaire" | "mention" | "membre_arrive" | "role_change" | "retire" | "equipe_supprimee" | "echeance" | "retard" | "evenement" | "resume" | "demande_offre" | "offre" | "offre_refusee";
 export type Avis = {
   type: TypeAvis; titre: string; acteur: string | null; equipe: string | null; workspace_id: string | null; project_id: string | null; task_id: string | null; event_id: string | null;
-  donnees: { extrait?: string; role?: Role; date?: string; debut?: string | null; missions?: number; taches?: number; minutes?: number };
+  donnees: { extrait?: string; role?: Role; date?: string; debut?: string | null; offre?: string; missions?: number; taches?: number; minutes?: number };
 };
 export type Texte = { titre: string; texte: string; url: string };
 const couper = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
@@ -23,6 +23,9 @@ export function direAvis(a: Avis): Texte {
     case "role_change": return { titre: `Ton rôle a changé dans ${equipe}`, texte: d.role ? `Nouveau rôle : ${ROLES[d.role]}` : "", url: page };
     case "retire": return { titre: `Tu ne fais plus partie de l'équipe ${t}`, texte: "Tes objectifs et ton espace personnel ne changent pas.", url: "/equipes" };
     case "equipe_supprimee": return { titre: `L'équipe ${t} a été supprimée`, texte: "Tes objectifs et ton espace personnel ne changent pas.", url: "/equipes" };
+    case "demande_offre": return { titre: `${t} demande une offre`, texte: d.offre ?? "", url: "/administration" };
+    case "offre": return { titre: `Ton offre est maintenant : ${d.offre}`, texte: d.date ? `Jusqu'au ${dire(d.date, true)} compris.` : "", url: "/offre" };
+    case "offre_refusee": return { titre: `Ta demande d'offre ${d.offre} n'a pas été acceptée`, texte: "Tu peux en faire une autre quand tu veux.", url: "/offre" };
     case "echeance": return { titre: "Échéance proche", texte: `« ${t} » est à finir pour le ${dire(d.date!)}.`, url: tache };
     case "retard": return { titre: "Tâche en retard", texte: `« ${t} » était prévue pour le ${dire(d.date!)}.`, url: tache };
     case "evenement": return { titre: t, texte: `${dire(d.date!).replace(/^./, (l) => l.toUpperCase())}, ${d.debut ? heure(d.debut) : "toute la journée"}`, url: a.event_id ? `/calendrier/${a.event_id}` : "/calendrier" };

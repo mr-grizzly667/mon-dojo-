@@ -12,13 +12,15 @@ const proposer = async (qui: string, ...props: unknown[]) => { await conclure(qu
 const appliquer = (qui: string, m: number, choix: number[]) => rpc(qui, "appliquer_propositions", m, JSON.stringify(choix));
 const etat = (qui: string) => rpc(qui, "etat_ia");
 const regler = (sql: string) => db.query(`update public.ai_settings set ${sql}`);
+/** Le quota vient de l'offre gratuite, celle de tous les comptes de ce test. */
+const quota = (n: number) => db.query("update public.plans set ia_mois = $1 where code = 'gratuit'", [n]);
 const lire = async () => (await db.query("select priorite, echeance::text, minutes_estimees from public.tasks where id = $1", [tache])).rows[0];
 const changer = (apres: object, avant: object, cible = tache) => ({ type: "modifier_tache", cible, titre: "Rapport", avant, apres });
 
 beforeAll(async () => { db = await ouvrirBase(); });
 beforeEach(async () => {
   // Une seule base pour tout le fichier : on repart de zéro à chaque essai.
-  await db.query("delete from auth.users"); await db.query("delete from public.ai_usage"); await db.query("delete from public.workspaces"); await regler("actif = true, quota_mois = 30, plafond_mois = 5000000");
+  await db.query("delete from auth.users"); await db.query("delete from public.ai_usage"); await db.query("delete from public.workspaces"); await regler("actif = true, plafond_mois = 5000000"); await quota(30);
   [awa, koffi] = [await personne("Awa"), await personne("Koffi")];
   chezAwa = (await db.query("select id from public.workspaces where personnel_de = $1", [awa])).rows[0].id;
   projet = (await req(awa, "insert into public.projects (workspace_id, nom, icone) values ($1, 'Site', '📁') returning id", chezAwa))[0].id;
@@ -36,14 +38,14 @@ describe("accord et quotas", () => {
     await expect(req(awa, "update public.profiles set ia_accord_le = now()")).rejects.toThrow(/permission denied/);
   });
   it("compte les réponses, rend les échecs, mais pas sans fin", async () => {
-    await regler("quota_mois = 2"); await conclure(awa, await reserver(awa), "Un"); await conclure(awa, await reserver(awa), null); expect(await etat(awa)).toMatchObject({ reste: 1 });
+    await quota(2); await conclure(awa, await reserver(awa), "Un"); await conclure(awa, await reserver(awa), null); expect(await etat(awa)).toMatchObject({ reste: 1 });
     await conclure(awa, await reserver(awa), "Deux"); await expect(reserver(awa)).rejects.toThrow("QUOTA_IA"); expect(await etat(awa)).toMatchObject({ reste: 0 });
     await rpc(koffi, "accorder_ia", true); for (let i = 0; i < 4; i++) await conclure(koffi, await reserver(koffi), null); expect(await etat(koffi)).toMatchObject({ reste: 2 }); await expect(reserver(koffi)).rejects.toThrow("QUOTA_IA");
     // Le mois suivant, tout revient.
     await db.query("update public.ai_usage set cree_le = cree_le - interval '32 days'"); expect(await etat(awa)).toMatchObject({ reste: 2 }); await reserver(awa);
   });
   it("une demande restée en plan est rendue après 10 minutes", async () => {
-    await regler("quota_mois = 1"); await reserver(awa); await expect(reserver(awa)).rejects.toThrow("QUOTA_IA");
+    await quota(1); await reserver(awa); await expect(reserver(awa)).rejects.toThrow("QUOTA_IA");
     await db.query("update public.ai_usage set cree_le = greatest(public.mois_ia(), now() - interval '11 minutes')");
     if ((await db.query("select now() - interval '11 minutes' > public.mois_ia() ok")).rows[0].ok) await reserver(awa);
   });
@@ -57,7 +59,7 @@ describe("accord et quotas", () => {
     await regler("actif = false"); await expect(reserver(awa)).rejects.toThrow("IA_COUPEE");
   });
   it("limite le nombre de demandes par heure", async () => {
-    await regler("quota_mois = 100"); for (let i = 0; i < 20; i++) await conclure(awa, await reserver(awa), "x"); await expect(reserver(awa)).rejects.toThrow("TROP_DE_REQUETES");
+    await quota(100); for (let i = 0; i < 20; i++) await conclure(awa, await reserver(awa), "x"); await expect(reserver(awa)).rejects.toThrow("TROP_DE_REQUETES");
   });
 });
 
@@ -72,7 +74,7 @@ describe("cloisonnement", () => {
     expect(await conclure(koffi, await reserver(koffi), "À moi", [], c)).not.toBe(c); expect(await req(awa, "select 1 from public.ai_messages")).toHaveLength(2);
   });
   it("les réglages, la consommation et les messages ne s'écrivent pas depuis l'app", async () => {
-    for (const sql of ["select 1 from public.ai_settings", "select 1 from public.ai_usage", "update public.ai_settings set quota_mois = 999", "insert into public.ai_messages (conversation_id, user_id, auteur, texte) values (gen_random_uuid(), gen_random_uuid(), 'sensei', 'x')", "update public.ai_messages set etat = 'attente'"]) await expect(req(awa, sql)).rejects.toThrow(/permission denied/);
+    for (const sql of ["select 1 from public.ai_settings", "select 1 from public.ai_usage", "update public.ai_settings set plafond_mois = 999", "insert into public.ai_messages (conversation_id, user_id, auteur, texte) values (gen_random_uuid(), gen_random_uuid(), 'sensei', 'x')", "update public.ai_messages set etat = 'attente'"]) await expect(req(awa, sql)).rejects.toThrow(/permission denied/);
     for (const [f, ...p] of [["etat_ia"], ["reserver_ia"], ["accorder_ia", true], ["appliquer_propositions", 1, "[0]"]] as [string, ...unknown[]][]) await expect(rpc(null, f, ...p)).rejects.toThrow(/permission denied/);
   });
 });

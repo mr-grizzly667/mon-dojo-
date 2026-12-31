@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = /^\/(bienvenue|connexion|inscription|mot-de-passe|auth|invitation|confidentialite|api\/rappels)(\/|$)/;
+const PUBLIC = /^\/(bienvenue|connexion|inscription|mot-de-passe|auth|invitation|confidentialite|tarifs|api\/rappels)(\/|$)/;
 
 const DEV = process.env.NODE_ENV === "development";
 const regles = (nonce: string) => [

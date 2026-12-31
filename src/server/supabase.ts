@@ -18,16 +18,23 @@ export async function creerClient() {
   });
 }
 
-export type Profil = { id: string; prenom: string; fuseau: string; theme: "auto" | "clair" | "sombre" };
+export type Profil = { id: string; prenom: string; fuseau: string; theme: "auto" | "clair" | "sombre"; suspendu_le: string | null; suspendu_motif: string | null };
 
-/** Personne connectée, ou retour à la connexion. Une seule lecture par requête. */
-export const moi = cache(async () => {
+/** Personne connectée, même suspendue : seulement pour la page de suspension, l'export et la suppression du compte. */
+export const connecte = cache(async () => {
   const sb = await creerClient();
   const { data } = await sb.auth.getClaims();
   if (!data?.claims) redirect("/connexion");
-  const { data: profil, error } = await sb.from("profiles").select("id,prenom,fuseau,theme").eq("id", data.claims.sub).maybeSingle();
+  const { data: profil, error } = await sb.from("profiles").select("id,prenom,fuseau,theme,suspendu_le,suspendu_motif").eq("id", data.claims.sub).maybeSingle();
   if (error) throw new Error(error.message);
   if (!profil) redirect("/connexion");
   const p = profil as Profil;
   return { sb, profil: p, jour: aujourdhui(p.fuseau) };
+});
+
+/** Personne connectée, ou retour à la connexion. Une seule lecture par requête. */
+export const moi = cache(async () => {
+  const c = await connecte();
+  if (c.profil.suspendu_le) redirect("/suspendu");
+  return c;
 });

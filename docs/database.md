@@ -1,6 +1,6 @@
 # Base de données
 
-Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0013`.
+Les migrations s'exécutent une seule fois, dans l'ordre, de `0001` à `0014`.
 
 ## Espaces et rôles (0009)
 
@@ -47,7 +47,7 @@ Pour une nouvelle table liée à un espace : colonne `workspace_id`, RLS activé
 ## Assistant IA (0013)
 
 - `profiles.ia_accord_le` : vide au départ. `accorder_ia(oui)` le change ; le retirer efface les conversations.
-- `ai_settings` : une ligne, invisible pour l'app. `quota_mois` (30 demandes par personne), `plafond_mois` (5 000 000 millionièmes de dollar, soit 5 $ pour tout le site), `modele`, ses deux prix et `actif`. Elle se modifie dans SQL Editor.
+- `ai_settings` : une ligne, invisible pour l'app. `plafond_mois` (5 000 000 millionièmes de dollar, soit 5 $ pour tout le site), `modele`, ses deux prix et `actif`. Le plafond et l'interrupteur se changent dans l'administration, le modèle dans SQL Editor. Le quota par personne vient de son offre.
 - `ai_usage` : une ligne par demande, sans contenu. `reserver_ia` vérifie accord, quota et plafond, puis met de côté le coût le plus haut. `conclure_ia` note le vrai coût. Un échec est rendu à la personne, dans la limite de deux fois son quota.
 - `ai_conversations` et `ai_messages` : lisibles par leur auteur seulement, écrites par `conclure_ia`, effacées après 90 jours sans message. Ce nettoyage se fait à la demande suivante de la personne.
 - `appliquer_propositions(message, choix)` : applique les lignes cochées avec les droits de la personne, toutes ou aucune. Elle refuse si l'élément a changé, si une date est passée ou après 3 jours.
@@ -64,9 +64,20 @@ Voir la dépense du mois, en dollars :
 select count(*) demandes, sum(cout) / 1000000.0 dollars from public.ai_usage where cree_le >= date_trunc('month', now());
 ```
 
+## Offres et administration (0014)
+
+- `plans` : les trois offres, leurs prix et leurs limites. Lisible par tous, modifiable dans l'administration.
+- `subscriptions` : l'offre d'une personne, ses places et son dernier jour. Sans ligne, ou après ce jour, c'est l'offre gratuite. Les comptes créés avant la migration ont Premium pendant 3 mois.
+- Un projet compte pour l'offre du propriétaire de son espace. Une équipe suit l'offre de son propriétaire, et une personne présente dans plusieurs de ses équipes prend une seule place.
+- `offre_projets` et `offre_equipes` : refusent l'ajout au-delà de la limite. Seuls les projets actifs comptent.
+- `offer_requests` : une demande en attente au plus par personne.
+- `admins` : se remplit seulement dans SQL Editor. `exiger_admin` ouvre chaque fonction `admin_…`.
+- Les fonctions `admin_…` donnent des nombres, jamais un titre, une note ou une conversation. Seule exception : les messages joints à un signalement.
+- `profiles.suspendu_le` : le déclencheur `suspension`, posé sur chaque table, refuse toute écriture d'un compte suspendu. L'export et la suppression du compte restent possibles. **Une nouvelle table doit recevoir ce déclencheur** ; un test le vérifie.
+
 ## Limites
 
-100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. 5 000 événements par espace, 50 cibles par personne, 5 000 saisies par cible, 50 000 séances libres par personne. 20 équipes par personne, 50 personnes et 20 invitations en attente par équipe, 500 commentaires par tâche. Elles sont vérifiées par la base.
+100 objectifs par personne, 60 étapes et 5 000 missions par objectif, 20 fichiers en attente de lecture. 200 projets par espace en tout, 1 000 tâches et 50 jalons par projet, 50 sous-tâches par tâche. 5 000 événements par espace, 50 cibles par personne, 5 000 saisies par cible, 50 000 séances libres par personne. 20 équipes par personne, 50 personnes et 20 invitations en attente par équipe, 500 commentaires par tâche. Elles sont vérifiées par la base.
 
 ## Limite connue
 

@@ -1,5 +1,6 @@
 // npm run essai : lance l'app sur une base jetable, avec deux personnes et plusieurs semaines d'activité.
-// Comptes : awa@exemple.test et koffi@exemple.test, mot de passe essai-dojo-1. Tout disparaît à l'arrêt.
+// Comptes : awa@exemple.test, koffi@exemple.test et ama@exemple.test (administration), mot de passe essai-dojo-1.
+// Le code du téléphone se calcule avec codeTotp (dev/emulateur.mjs) à partir de la clé affichée. Tout disparaît à l'arrêt.
 import { spawn } from "node:child_process";
 import { demarrerEmulateur } from "./emulateur.mjs";
 import { demarrerFausseIA } from "./fausse-ia.mjs";
@@ -26,7 +27,8 @@ async function preparer(db, hacher) {
     if (fini) await db.query("update goals set statut = 'atteint' where id = $1", [g]);
     return g;
   }
-  const awa = await personne("Awa", "awa@exemple.test"), koffi = await personne("Koffi", "koffi@exemple.test");
+  const awa = await personne("Awa", "awa@exemple.test"), koffi = await personne("Koffi", "koffi@exemple.test"), chef = await personne("Ama", "ama@exemple.test");
+  await db.query("insert into admins (user_id) values ($1)", [chef]);
   await objectif(awa, { nom: "Apprendre à programmer en JavaScript", etapes: 3, de: -56, a: 45, fait: (n) => n < 0 && n !== -5, cible: iso(30) });
   await objectif(awa, { nom: "Préparer le concours d'entrée à la grande école de commerce de la sous-région avant la rentrée", etapes: 7, de: 0, a: 60, fait: () => false });
   await objectif(awa, { nom: "Courir 5 km", etapes: 2, de: -40, a: -3, fait: () => true, fini: true });

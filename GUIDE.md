@@ -65,7 +65,7 @@ Si la nouvelle version a un problème : Vercel > **Deployments**, choisis l'anci
 
 ## D. Tout refaire depuis zéro
 
-1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0013`.
+1. **Supabase** : crée un projet. Dans **SQL Editor**, exécute les fichiers de `supabase/migrations` dans l'ordre, de `0001` à `0014`.
 2. **GitHub** : crée un dépôt et envoie le code. Le fichier `.env.local` ne part jamais : c'est voulu.
 3. **Vercel** : **Add New > Project**, choisis le dépôt, puis ajoute ces variables.
 
@@ -104,4 +104,44 @@ L'app marche sans cette étape.
 4. Dans **API Keys**, crée une clé. Ne l'envoie à personne.
 5. Dans Vercel, ajoute la variable `ANTHROPIC_API_KEY` avec cette clé. Coche **Production** et choisis **Secret**, puis redéploie.
 
-Le site a aussi ses propres limites : 30 demandes par personne et 5 $ pour tout le site, chaque mois.
+Le site a aussi ses propres limites : un nombre de demandes par personne selon l'offre, et 5 $ pour tout le site, chaque mois. Tu les changes dans l'administration.
+
+## Ouvrir l'administration
+
+À faire une seule fois, après la mise en ligne de la migration `0014`.
+
+1. Crée ton compte dans l'app, avec un mot de passe long que tu n'utilises nulle part ailleurs.
+2. Dans Supabase, ouvre **SQL Editor** et exécute ceci avec ton adresse :
+
+```sql
+insert into public.admins (user_id) select id from auth.users where email = 'ton-adresse@example.com';
+```
+
+3. **Tout de suite après**, ouvre `/administration` sur ton site et touche « Relier mon téléphone ». Tant que ce n'est pas fait, une personne qui a ton mot de passe pourrait relier le sien à ta place.
+4. Scanne l'image avec Google Authenticator ou Microsoft Authenticator, puis écris le code affiché.
+
+Le code est redemandé au bout de 12 heures. L'adresse n'est montrée à personne d'autre : un compte ordinaire voit « Cette page n'existe pas ».
+
+### Vendre une offre
+
+1. La personne envoie sa demande depuis Plus > Mon offre. Tu reçois une notification.
+2. Tu lui réponds par e-mail et tu reçois l'argent toi-même.
+3. Dans sa fiche, choisis l'offre et le dernier jour, puis enregistre. Elle est prévenue.
+
+Rien ne se renouvelle tout seul. Le texte « Comment payer » se règle dans **Offres et réglages** : n'y mets jamais de code secret.
+
+**Avant ton premier client payant** : l'offre gratuite de Vercel interdit l'usage commercial, il faut passer à l'offre Pro. Renseigne-toi aussi sur les règles et les impôts de ton pays.
+
+### Téléphone perdu
+
+Exécute ceci dans **SQL Editor** avec ton adresse, puis relie ton nouveau téléphone tout de suite :
+
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'ton-adresse@example.com');
+```
+
+### Retirer un administrateur
+
+```sql
+delete from public.admins where user_id = (select id from auth.users where email = 'son-adresse@example.com');
+```

@@ -16,6 +16,9 @@ const ERREURS: Record<string, string> = {
   TROP_DE_REQUETES: "Tu as fait beaucoup de demandes en peu de temps. Réessaie dans une heure.",
   DERNIER_PROPRIETAIRE: "L'équipe doit garder un propriétaire. Donne d'abord ce rôle à quelqu'un d'autre.",
   LIMITE_ATTEINTE: "Cet espace a déjà 200 projets, le maximum.",
+  OFFRE_EQUIPES: "Tu as déjà toutes les équipes que ton offre permet. Regarde « Mon offre » dans Plus.",
+  OFFRE_PLEINE: "Cette équipe est complète. La personne qui t'a invité doit d'abord libérer une place ou changer d'offre.",
+  OFFRE_PROJETS: "Cet espace a déjà tous les projets actifs que son offre permet. Mets-en un en pause, ou regarde « Mon offre » dans Plus.",
   DROIT: "Ton rôle ne permet pas de faire ça.",
   INTROUVABLE: "Cette équipe n'existe plus, ou tu n'en fais plus partie.",
 };

@@ -11,6 +11,7 @@ export type Reponse = { data: unknown; error: { message: string; code?: string }
 /** La base ignore en silence une écriture interdite : zéro ligne touchée est donc une erreur. */
 export function bilan({ data, error }: Reponse): string | undefined {
   if (error?.message.includes("LIMITE_ATTEINTE")) return "Tu as atteint la limite. Supprime d'abord un ancien élément.";
+  if (error?.message.includes("OFFRE_PROJETS")) return "Cet espace a déjà tous les projets actifs que son offre permet. Mets un projet en pause, ou regarde « Mon offre » dans Plus.";
   if (error?.message.includes("RESPONSABLE_HORS_ESPACE")) return "Cette personne ne fait plus partie de l'équipe. Choisis quelqu'un d'autre.";
   if (error?.code === "42501" || error?.code === "23503") return ABSENT;
   if (error) return "Ce n'est pas enregistré. Vérifie ta connexion et réessaie.";
