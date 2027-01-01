@@ -5,7 +5,7 @@ import { envoyer, etatCle, type Appareil } from "@/server/push";
 
 export const maxDuration = 30;
 
-type Envoi = { jour: string; missions: { objectif: string; titre: string; minutes: number }[]; appareils: Appareil[] };
+type Envoi = { jour: string; retour?: boolean; missions: { objectif: string; titre: string; minutes: number }[]; appareils: Appareil[] };
 
 /** Appelée toutes les 5 minutes par la base, avec un laissez-passer à usage unique. */
 export async function POST(req: Request) {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const suite = await sb.rpc("prendre_avis", { p_jeton: corps.jeton });
   if (suite.error) console.error("Notifications non lues", suite.error.message);
   const envois = [
-    ...(data as Envoi[]).flatMap((e) => (e.appareils ?? []).map((a) => ({ a, n: composerRappel(e.jour, e.missions) }))),
+    ...(data as Envoi[]).flatMap((e) => (e.appareils ?? []).map((a) => ({ a, n: composerRappel(e.jour, e.missions, e.retour) }))),
     ...((suite.data ?? []) as { avis: Avis[]; appareils: Appareil[] | null }[]).flatMap((e) => regrouper(e.avis).flatMap((n) => (e.appareils ?? []).map((a) => ({ a, n })))),
   ];
   const perdus = new Set<string>();

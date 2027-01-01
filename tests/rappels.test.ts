@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as webpush from "web-push";
 import { enTantQue, ouvrirBase } from "../dev/base-locale.mjs";
+import { absent, aReprendre } from "@/domain/motivation/absence";
+import { ajouterJours, ecartJours } from "@/domain/dates";
 import { MESSAGES, motDuSensei } from "@/domain/motivation/messages";
 import { composerRappel } from "@/domain/motivation/rappel";
 import { calculerBilan, semaineDuBilan } from "@/domain/progression/bilan";
@@ -47,6 +49,46 @@ describe("quand un rappel part", () => {
   });
 });
 
+describe("après une absence", () => {
+  const H = "T18:01:00Z", jours = (de: string, n: number) => Array.from({ length: n }, (_, i) => ajouterJours(de, i));
+  const faire = (g: string, jusqua: string) => db.query("update public.missions set statut = 'faite', faite_date = date where goal_id = $1 and date <= $2", [g, jusqua]);
+  const absence = async (id: string, j: string) => (await db.query("select public.jours_absence($1, $2) r", [id, j])).rows[0].r;
+  /** Passe chaque soir, comme la base en ligne, et note les envois. Rend les jours où un rappel part. */
+  const vivre = async (id: string, dates: string[]) => {
+    const l: string[] = [];
+    for (const j of dates) { const [r] = await dus(j + H); if (r) { l.push(j); await db.query("insert into public.reminder_sends values ($1, $2, 1, $3)", [id, j, r.goals]); } }
+    return l;
+  };
+
+  it("s'espace tous les 3 jours, puis chaque semaine, puis s'arrête après 6 semaines", async () => {
+    const g = await creer(awa, "Sport", jours("2027-01-01", 90)); await faire(g, "2027-01-10");
+    await rpc(awa, "definir_rappel", g, "18:00"); await rpc(awa, "enregistrer_appareil", ...APPAREIL);
+    const n = (await vivre(awa, jours("2027-01-11", 75))).map((j) => ecartJours("2027-01-10", j));
+    expect(n).toEqual([1, 2, 5, 8, 11, 18, 25, 32, 39]);
+  });
+  it("redevient normal dès la séance suivante", async () => {
+    const g = await creer(awa, "Sport", jours("2027-01-01", 60)); await faire(g, "2027-01-05");
+    await rpc(awa, "definir_rappel", g, "18:00"); await rpc(awa, "enregistrer_appareil", ...APPAREIL);
+    await vivre(awa, jours("2027-01-06", 15)); expect(await absence(awa, "2027-01-20")).toBe(15); await faire(g, "2027-01-20");
+    expect(await absence(awa, "2027-01-21")).toBeNull(); expect(await vivre(awa, jours("2027-01-21", 2))).toEqual(["2027-01-21", "2027-01-22"]);
+  });
+  it("suit la même règle que l'écran de retour", async () => {
+    const dates = jours("2027-01-01", 40), a = await creer(awa, "Aaa", dates.filter((_, i) => i % 2 === 0)), b = await creer(awa, "Bbb", dates.filter((_, i) => i % 5 === 0)), c = await creer(awa, "Ccc", dates, "pause");
+    await creer(koffi, "Autre", dates); // l'activité des autres ne compte pas
+    for (const [fa, fb] of [[null, null], ["2027-01-09", null], ["2027-01-09", "2027-01-16"], ["2027-02-09", "2027-01-06"]]) {
+      await db.query("update public.missions set statut = 'a_faire', faite_date = null"); await faire(c, "2027-02-09"); if (fa) await faire(a, fa); if (fb) await faire(b, fb);
+      const lire = async (g: string) => (await db.query("select date::text, statut, faite_date::text from public.missions where goal_id = $1", [g])).rows, o = [{ missions: await lire(a) }, { missions: await lire(b) }];
+      for (const j of jours("2027-01-01", 45)) { const r = await absence(awa, j); expect([j, r !== null], `${fa} ${fb}`).toEqual([j, aReprendre(o, j).length > 0]); if (r !== null) expect(o.some((x) => absent(x.missions, j))).toBe(true); }
+    }
+  });
+  it("prévient l'app, qui propose 12 minutes sans compter les jours", async () => {
+    const jour = new Date().toISOString().slice(0, 10), heure = new Date(Date.now() - 60_000).toISOString().slice(11, 16);
+    const g = await creer(awa, "Sport", [ajouterJours(jour, -9), jour]); await rpc(awa, "definir_rappel", g, heure); await rpc(awa, "enregistrer_appareil", ...APPAREIL);
+    await db.query("insert into public.reminder_tokens (jeton) values ('un')"); expect((await rpc(null, "prendre_rappels", "un"))[0].retour).toBe(true);
+    for (const j of jours("2027-01-01", 6)) { const n = composerRappel(j, [{ objectif: "Sport", titre: "Courir", minutes: 45 }], true); expect(n.titre).toBe("12 minutes pour reprendre"); expect(n.texte).toMatch(/^Sport\u00a0: \S/); expect(n.texte).not.toMatch(/retard|absen|manqu|45/i); expect(n.texte.length).toBeLessThan(150); }
+  });
+});
+
 describe("laissez-passer et accès", () => {
   it("donne les rappels une seule fois, puis plus rien", async () => {
     const jour = new Date().toISOString().slice(0, 10), heure = new Date(Date.now() - 60_000).toISOString().slice(11, 16);
@@ -55,7 +97,7 @@ describe("laissez-passer et accès", () => {
     expect(await rpc(null, "prendre_rappels", "faux")).toBeNull();
     await db.query("insert into public.reminder_tokens (jeton) values ('un'), ('deux')");
     const r = await rpc(null, "prendre_rappels", "un");
-    expect(r[0].appareils[0].endpoint).toBe(APPAREIL[0]); expect(JSON.stringify(r)).not.toContain("Privée");
+    expect(r[0].retour).toBe(false); expect(r[0].appareils[0].endpoint).toBe(APPAREIL[0]); expect(JSON.stringify(r)).not.toContain("Privée");
     expect(await rpc(null, "prendre_rappels", "un")).toBeNull(); expect(await rpc(null, "prendre_rappels", "deux")).toEqual([]);
     await rpc(null, "oublier_appareils", "faux", JSON.stringify([APPAREIL[0]])); expect((await db.query("select 1 from public.push_subscriptions")).rows).toHaveLength(1);
     await rpc(null, "oublier_appareils", "un", JSON.stringify([APPAREIL[0]])); expect((await db.query("select 1 from public.push_subscriptions")).rows).toHaveLength(0);
@@ -65,6 +107,7 @@ describe("laissez-passer et accès", () => {
     const g = await creer(awa, "Sport", ["2027-01-04"]);
     await expect(rpc(koffi, "definir_rappel", g, "18:00")).rejects.toThrow(/INTROUVABLE/);
     await rpc(awa, "definir_rappel", g, "18:00"); await rpc(awa, "definir_rappel", g, null); expect((await db.query("select 1 from public.goal_reminders")).rows).toEqual([]);
+    await expect(rpc(awa, "jours_absence", awa, "2027-01-04")).rejects.toThrow(/permission denied/); await expect(rpc(null, "jours_absence", awa, "2027-01-04")).rejects.toThrow(/permission denied/);
     for (const f of ["rappels_dus"]) await expect(rpc(awa, f, new Date())).rejects.toThrow(/permission denied/);
     for (const t of ["reminder_tokens", "push_subscriptions", "reminder_sends", "weekly_reviews"]) await expect(enTantQue(db, null, (x: any) => x.query(`select * from public.${t}`))).rejects.toThrow(/permission denied/);
   });

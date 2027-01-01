@@ -19,6 +19,10 @@ it("envoie les rappels de missions et les notifications, et oublie un appareil p
   expect(envoyer.mock.calls.map(([a, n]) => [a.endpoint.at(-1), n.titre, n.url])).toEqual([["a", expect.stringContaining("pour avancer"), "/"], ["a", "Awa t'a confié une tâche", "/projets/p/taches/t"], ["b", "Awa t'a confié une tâche", "/projets/p/taches/t"]]);
   expect(rpc).toHaveBeenLastCalledWith("oublier_appareils", { p_jeton: JETON, p_endpoints: [appareil("a").endpoint] });
 });
+it("après une absence, le rappel envoyé propose 12 minutes", async () => {
+  repondre({ prendre_rappels: { data: [{ ...rappel[0], retour: true }], error: null } });
+  expect(await appeler(JETON)).toEqual([200, { envoyes: 1, perdus: 0 }]); expect(envoyer.mock.calls[0][1].titre).toBe("12 minutes pour reprendre");
+});
 it("une panne des notifications ne bloque pas les rappels", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   repondre({ prendre_rappels: { data: rappel, error: null }, prendre_avis: { data: null, error: { message: "absente" } } });

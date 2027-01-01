@@ -29,6 +29,11 @@ export const MESSAGES = {
     "Kaze à l'appareil ! Ta séance du jour est prête.", "Quelques minutes maintenant, et la journée est gagnée.", "Le talent n'a pas mis de réveil. Toi, si !",
     "On y va ? Je compte jusqu'à trois. Deux et demi…", "Ton rendez-vous avec toi-même commence maintenant.",
   ],
+  // Envoyés à quelqu'un qui n'est pas encore revenu : aucun reproche, aucun compte de jours.
+  rappel_retour: [
+    "Une pause n'abîme rien. Ta place est gardée.", "Le vent repart toujours d'un petit souffle.", "Pas besoin de tout rattraper. Juste de pousser la porte.",
+    "Je garde le tatami au chaud. Viens quand tu veux.", "Une petite séance, et tu décides ensuite.",
+  ],
   bilan_fort: ["Quelle semaine ! J'en ai la mèche toute décoiffée.", "Du travail solide. Le talent demande ton autographe.", "Tu as tenu ton cap. Voilà comment on devient fort."],
   bilan_doux: ["Une semaine calme reste une semaine. La prochaine est toute neuve.", "Le vent souffle moins fort, puis il revient. On repart doucement.", "Regarde ce qui t'a gêné, change une seule chose, et on avance."],
 };
