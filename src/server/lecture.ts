@@ -139,6 +139,12 @@ export async function apercuInvitation(code: string) {
   const { data } = await sb.rpc("apercu_invitation", { p_code: code });
   return (data as string | null) ?? null;
 }
+/** Une heure de rappel est réglée, mais aucun appareil ne peut la recevoir : rien n'arrivera. */
+export async function rappelsSansAppareil() {
+  const { sb } = await moi();
+  const [r, a] = await Promise.all([sb.from("goal_reminders").select("goal_id").limit(1), sb.from("push_subscriptions").select("endpoint").limit(1)]);
+  return lu<unknown[]>(r).length > 0 && !lu<unknown[]>(a).length;
+}
 export async function nonLus() {
   const { sb } = await moi();
   return lu<{ prenom: string; nombre: number; dernier: string } | null>(await sb.rpc("messages_non_lus"));

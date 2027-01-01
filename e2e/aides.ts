@@ -32,3 +32,13 @@ export function surveiller(page: Page) {
 }
 /** Une mission dès aujourd'hui, même si les essais tournent un samedi ou un dimanche. */
 export async function tousLesJours(page: Page) { for (const j of ["Samedi", "Dimanche"]) await page.getByText(j, { exact: true }).click(); }
+
+/** Imite la réponse du navigateur aux notifications. `sessionStorage.reponse` vaut « denied » pour un refus ; l'abonnement survit aux pages. */
+export const imiterNotifications = (page: Page) => page.addInitScript((id) => {
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${id}`, lire = (c: string) => { try { return sessionStorage.getItem(c); } catch { return null; } };
+  const abo = { endpoint, unsubscribe: async () => { sessionStorage.removeItem("abonne"); return true; }, toJSON: () => ({ endpoint, keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }) };
+  const sw = { active: null, pushManager: { getSubscription: async () => (lire("abonne") ? abo : null), subscribe: async () => { sessionStorage.setItem("abonne", "1"); return abo; } } };
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { register: async () => sw, ready: Promise.resolve(sw), getRegistration: async () => sw, addEventListener() {}, removeEventListener() {} } });
+  Object.defineProperty(window, "Notification", { configurable: true, value: { permission: "default", requestPermission: async () => lire("reponse") ?? "granted" } });
+  Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
+}, `essai-${Math.random().toString(36).slice(2)}`);

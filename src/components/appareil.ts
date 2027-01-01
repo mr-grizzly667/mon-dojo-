@@ -4,15 +4,25 @@ import type { Retour } from "@/server/types";
 export type EtatAppareil = "iphone" | "absent" | "refuse" | "eteint" | "actif";
 const octets = (cle: string) => Uint8Array.from(atob(cle.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-/** Dit si cet appareil peut recevoir des rappels, et s'il en reçoit déjà. */
-export async function lireAppareil(): Promise<EtatAppareil> {
+/**
+ * Dit si cet appareil peut recevoir des rappels, et s'il en reçoit déjà.
+ * `inscrits` : les adresses connues du serveur. Un abonnement qu'il ne connaît plus ne reçoit rien : il faut le réactiver.
+ */
+export async function lireAppareil(inscrits?: string[]): Promise<EtatAppareil> {
   try {
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (iphone && !matchMedia("(display-mode: standalone)").matches) return "iphone";
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "absent";
     if (Notification.permission === "denied") return "refuse";
-    return (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ? "actif" : "eteint";
+    const abo = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    return abo && (!inscrits || inscrits.includes(abo.endpoint)) ? "actif" : "eteint";
   } catch { return "absent"; }
+}
+
+/** Redonne au serveur l'abonnement déjà présent, au cas où il l'aurait oublié. */
+export async function confirmerAppareil(): Promise<Retour> {
+  const abo = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  return abo ? activerAppareil(abo.toJSON()) : { erreur: "Active les rappels sur cet appareil." };
 }
 
 /** À appeler directement au toucher, sinon certains navigateurs refusent la demande. */

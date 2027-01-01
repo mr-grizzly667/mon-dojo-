@@ -27,6 +27,7 @@ export async function activerAppareil(donnees: unknown): Promise<Retour> {
   const { sb } = await moi();
   const { error } = await sb.rpc("enregistrer_appareil", { p_endpoint: r.data.endpoint, p_p256dh: r.data.keys.p256dh, p_auth: r.data.keys.auth });
   if (error) return { erreur: error.message.includes("check constraint") ? "Ce navigateur ne permet pas les rappels. Essaie avec Chrome, Edge, Firefox ou Safari." : RATE };
+  revalidatePath("/rappels"); revalidatePath("/");
   return { ok: "Rappels activés sur cet appareil." };
 }
 
@@ -34,7 +35,9 @@ export async function retirerAppareil(endpoint: string): Promise<Retour> {
   if (typeof endpoint !== "string" || endpoint.length > 1000) return { erreur: RATE };
   const { sb } = await moi();
   const { error } = await sb.rpc("retirer_appareil", { p_endpoint: endpoint });
-  return error ? { erreur: RATE } : { ok: "Rappels coupés sur cet appareil." };
+  if (error) return { erreur: RATE };
+  revalidatePath("/rappels"); revalidatePath("/");
+  return { ok: "Rappels coupés sur cet appareil." };
 }
 
 /** Envoie tout de suite un rappel d'essai sur les appareils de la personne. */

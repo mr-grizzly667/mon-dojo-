@@ -9,12 +9,13 @@ import { absent, aReprendre } from "@/domain/motivation/absence";
 import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
 import { presenter } from "@/domain/motivation/titre";
-import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, semaine, tableauProjets } from "@/server/lecture";
+import { bilanSemaine, ceintures, missionsDuJour, nonLus, objectif, rappelsSansAppareil, semaine, tableauProjets } from "@/server/lecture";
 import { CEINTURES } from "@/domain/progression/ceintures";
 import { lireCodeEquipe } from "@/domain/equipe/schema";
 import { equipes, prenoms } from "@/server/lecture-equipes";
 import { calendrier, cibles } from "@/server/lecture-productivite";
 import { calculerRattrapage } from "@/server/rattrapage";
+import { clePublique } from "@/server/push";
 import { moi } from "@/server/supabase";
 import { Elan } from "./Elan";
 import { MissionsDuJour, MissionVedette, MoinsDeTemps, Rattrapage, Retrouvailles } from "./Missions";
@@ -25,7 +26,7 @@ import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
   const { profil, jour } = await moi();
-  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets, elements, mesCibles, mesEquipes, noms] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets(), calendrier(jour, jour), cibles(), equipes(), prenoms()]);
+  const [{ tous, actifs, retard, aFaire, faites, prochaine, raison, etapes }, { aFeter, niveau }, courrier, revue, jours, projets, elements, mesCibles, mesEquipes, noms, sansAppareil] = await Promise.all([missionsDuJour(), ceintures(), nonLus(), [7, 1].includes(jourSemaine(jour)) ? bilanSemaine() : null, semaine(), tableauProjets(), calendrier(jour, jour), cibles(), equipes(), prenoms(), rappelsSansAppareil()]);
   const garde = (await cookies()).get("invitation")?.value, invite = garde && (lireCodeEquipe(garde) ? "/equipes/rejoindre" : "/binome");
   const rendezVous = elements.filter((e) => e.type === "evenement");
   if (!tous.length && !projets.projets && !mesEquipes.length && lireCodeEquipe(garde ?? "")) redirect("/equipes/rejoindre");
@@ -75,6 +76,7 @@ export default async function Aujourdhui() {
           {jourEnCours && <MissionVedette lignes={lignes} />}</>}
       </div>
       <div className="flex min-w-0 flex-col gap-4">
+        {sansAppareil && actifs.length > 0 && clePublique() && <Link className="carte block" href="/rappels"><span className="block font-bold">Tes rappels ne peuvent pas encore arriver</span><span className="text-sm text-doux">Il reste une étape sur ton appareil. <span className="font-semibold text-vent underline underline-offset-4">La faire</span></span></Link>}
         {courrier && <Link className="carte block border-vent" href="/binome"><span className="text-sm text-doux">{courrier.prenom} t'a écrit{courrier.nombre > 1 && ` ${courrier.nombre} messages`}</span><span className="block font-bold wrap-anywhere">« {courrier.dernier} »</span></Link>}
         {revue && !revue.note && revue.bilan.minutes > 0 && <Link className="btn-bord" href="/bilan">Voir mon bilan de la semaine</Link>}
         {jourEnCours && !retour && <MissionsDuJour lignes={lignes} />}

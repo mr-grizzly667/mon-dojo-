@@ -6,11 +6,33 @@ import { definirRappel, essayerRappel, retirerAppareil } from "@/server/rappels"
 import type { Retour } from "@/server/types";
 
 const COUPE = { erreur: "Pas de connexion. Réessaie dans un instant." };
+const CHANGE = "appareil-change"; // un bloc a demandé l'autorisation : l'autre relit l'état
+type Appareils = { cle: string | null; inscrits: string[] };
 
-export function HeureRappel({ id, nom, heure }: { id: string; nom: string; heure: string | null }) {
+/** L'état de l'appareil, partagé par les deux blocs de la page. */
+function useAppareil({ inscrits }: Appareils) {
+  const [etat, setEtat] = useState<EtatAppareil | "attente">("attente"), liste = inscrits.join(" ");
+  useEffect(() => {
+    let la = true;
+    const lire = () => { lireAppareil(liste ? liste.split(" ") : []).then((e) => la && setEtat(e)); };
+    lire(); addEventListener(CHANGE, lire);
+    return () => { la = false; removeEventListener(CHANGE, lire); };
+  }, [liste]);
+  return [etat, setEtat] as const;
+}
+
+export function HeureRappel({ id, nom, heure, ...app }: { id: string; nom: string; heure: string | null } & Appareils) {
+  const [etat] = useAppareil(app), { cle, inscrits } = app;
   const [valeur, setValeur] = useState(heure ?? "18:00"), [actif, setActif] = useState(!!heure);
   const [retour, setRetour] = useState<Retour>({}), [occupe, demarrer] = useTransition();
-  const regler = (h: string | null) => demarrer(async () => { const r = await definirRappel(id, h).catch(() => COUPE); setRetour(r); if (!("erreur" in r && r.erreur)) setActif(!!h); });
+  const regler = (h: string | null) => demarrer(async () => {
+    // Une heure sans appareil ne sert à rien : le même toucher demande l'autorisation, puis garde l'heure.
+    const manque = !!h && !!cle && !inscrits.length, appareil: Retour & { refuse?: boolean } = manque && etat === "eteint" ? await brancherAppareil(cle).catch(() => ({ erreur: "L'activation n'a pas abouti." })) : {};
+    if (appareil.refuse) dispatchEvent(new Event(CHANGE));
+    const r: Retour = await definirRappel(id, h).catch(() => COUPE);
+    if (!r.erreur) setActif(!!h);
+    setRetour(!r.erreur && manque && (etat !== "eteint" || appareil.erreur || appareil.refuse) ? { erreur: "Ton heure est gardée, mais rien ne peut encore arriver : regarde «\u00a0Cet appareil\u00a0», en haut de la page." } : r);
+  });
   return (
     <li className="flex flex-col gap-2 py-3">
       <h3 className="wrap-anywhere">{nom}</h3>
@@ -24,10 +46,8 @@ export function HeureRappel({ id, nom, heure }: { id: string; nom: string; heure
   );
 }
 
-export function CetAppareil({ cle }: { cle: string | null }) {
-  const [etat, setEtat] = useState<EtatAppareil | "attente">("attente"), [retour, setRetour] = useState<Retour>({}), [occupe, setOccupe] = useState(false);
-  useEffect(() => { lireAppareil().then(setEtat); }, []);
-
+export function CetAppareil({ regles, ...app }: { regles: boolean } & Appareils) {
+  const { cle, inscrits } = app, [etat, setEtat] = useAppareil(app), [retour, setRetour] = useState<Retour>({}), [occupe, setOccupe] = useState(false);
   const faire = async (f: () => Promise<Retour>) => { setOccupe(true); setRetour({}); try { setRetour(await f()); } catch { setRetour({ erreur: "L'activation n'a pas abouti. Vérifie ta connexion et réessaie." }); } setOccupe(false); };
   const activer = () => faire(async () => {
     const { refuse, ...r } = await brancherAppareil(cle!);
@@ -43,6 +63,7 @@ export function CetAppareil({ cle }: { cle: string | null }) {
 
   return (
     <section className="carte flex flex-col gap-3"><h2>Cet appareil</h2>
+      {cle && regles && !inscrits.length && etat !== "actif" && etat !== "attente" && <p className="rounded-2xl bg-teinte px-4 py-3"><strong>Il manque une étape.</strong> Tes heures sont réglées, mais aucun appareil ne peut encore recevoir tes rappels. Si tu n'en veux plus, retire-les plus bas.</p>}
       {!cle ? <p>Les notifications ne sont pas encore disponibles. Tes heures sont gardées et serviront dès leur mise en route.</p>
         : etat === "attente" ? <p className="text-doux">Vérification…</p>
         : etat === "iphone" ? <><p>Sur iPhone et iPad, les rappels marchent seulement si Mon Dojo est sur l'écran d'accueil.</p>

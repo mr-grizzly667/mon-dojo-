@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { codeTotp } from "../dev/emulateur.mjs";
-import { MDP, controler, entrer, sInscrire, surveiller, tousLesJours } from "./aides";
+import { MDP, controler, entrer, imiterNotifications, sInscrire, surveiller, tousLesJours } from "./aides";
 
 test("une nouvelle personne crée un objectif, puis un projet", async ({ page }) => {
   const erreurs = surveiller(page), suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
@@ -160,13 +160,7 @@ test("le parcours : ce qui reste avant la prochaine ceinture, et le chemin compl
 test("fin de mission : la ceinture avance, puis un rappel se règle en deux touchers", async ({ page }) => {
   const erreurs = surveiller(page);
   // Le navigateur d'essai ne reçoit pas de vraies notifications : on imite seulement sa réponse.
-  await page.addInitScript(() => {
-    const abo = { endpoint: "https://fcm.googleapis.com/fcm/send/essai", unsubscribe: async () => true, toJSON: () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/essai", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }) };
-    const sw = { active: null, pushManager: { getSubscription: async () => null, subscribe: async () => abo } };
-    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { register: async () => sw, ready: Promise.resolve(sw), getRegistration: async () => sw, addEventListener() {}, removeEventListener() {} } });
-    Object.defineProperty(window, "Notification", { configurable: true, value: { permission: "default", requestPermission: async () => "granted" } });
-    Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
-  });
+  await imiterNotifications(page);
   await sInscrire(page, "Moussa"); await page.waitForURL("**/demarrage");
   const suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
   for (const [i, x] of ["Réussir mon examen", "Pour travailler", "Avoir 14 sur 20"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
@@ -207,5 +201,30 @@ test("après trois semaines d'absence, un seul geste ouvre une petite mission, s
   await page.waitForURL("**/seance/**"); await expect(page.getByRole("heading", { level: 1 })).toContainText("12 minutes pour reprendre"); await expect(page.getByText("Parler anglais")).toBeVisible();
   // Une seule mission aujourd'hui, même avec deux objectifs, et plus rien en attente.
   await page.goto("/"); await expect(page.getByRole("heading", { level: 1 })).toContainText(/12.min et/); await expect(page.getByRole("heading", { name: "Ensuite" })).toHaveCount(0); await expect(page.getByText(/t'attend/).filter({ visible: true })).toHaveCount(0);
+  expect(erreurs).toEqual([]);
+});
+
+test("régler une heure de rappel prépare aussi l'appareil ; sinon l'app dit ce qui manque", async ({ page }) => {
+  const erreurs = surveiller(page), manque = page.getByText("Il manque une étape."), carte = page.getByRole("link", { name: /Tes rappels ne peuvent pas encore arriver/ });
+  await imiterNotifications(page); await sInscrire(page, "Nadia"); await page.waitForURL("**/demarrage");
+  const suivant = page.getByRole("button", { name: /^Continuer/ });
+  for (const [i, x] of ["Lire davantage", "Pour le plaisir", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await page.getByRole("textbox", { name: /\?/ }).fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await page.getByRole("button", { name: /Lire davantage/ }).click(); await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/"); await expect(carte).toHaveCount(0);
+  // La personne refuse : l'heure est gardée, et l'app ne fait pas croire que tout est prêt.
+  await page.evaluate(() => sessionStorage.setItem("reponse", "denied")); await page.goto("/rappels"); await expect(page.getByRole("button", { name: "Activer les rappels" })).toBeVisible();
+  await page.getByRole("button", { name: "Activer", exact: true }).click(); await expect(page.getByText(/Ton heure est gardée, mais rien ne peut encore arriver/)).toBeVisible(); await expect(manque).toBeVisible(); await controler(page, "rappel sans appareil");
+  await page.goto("/"); await expect(carte).toBeVisible(); await controler(page, "accueil sans appareil"); await carte.click(); await page.waitForURL("**/rappels");
+  // Elle accepte : un seul toucher suffit, et les avertissements disparaissent.
+  await page.evaluate(() => sessionStorage.removeItem("reponse")); await page.reload(); await page.getByLabel("Heure du rappel").fill("07:30"); await page.getByRole("button", { name: "Changer" }).click();
+  await expect(page.getByText("Rappel à 07 h 30.")).toBeVisible(); await expect(page.getByText("Les rappels sont activés ici.")).toBeVisible(); await expect(manque).toHaveCount(0);
+  await page.goto("/"); await expect(page.locator("h1")).toBeVisible(); await expect(carte).toHaveCount(0);
+  // Coupés ici : l'app le redit.
+  await page.goto("/rappels"); await page.getByRole("button", { name: "Couper sur cet appareil" }).click(); await expect(manque).toBeVisible();
+  // Sur iPhone, hors de l'écran d'accueil, aucun rappel n'est possible : l'app donne la marche à suivre.
+  const iphone = await page.context().newPage(); await iphone.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "iPhone" }));
+  await iphone.goto("/rappels"); await expect(iphone.getByText("Choisis « Sur l'écran d'accueil ».")).toBeVisible(); await expect(iphone.getByText("Il manque une étape.")).toBeVisible(); await controler(iphone, "rappels sur iPhone");
+  await iphone.getByLabel("Heure du rappel").fill("09:00"); await iphone.getByRole("button", { name: "Changer" }).click(); await expect(iphone.getByText(/Ton heure est gardée, mais rien ne peut encore arriver/)).toBeVisible();
   expect(erreurs).toEqual([]);
 });

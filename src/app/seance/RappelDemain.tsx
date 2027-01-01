@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { brancherAppareil, lireAppareil, type EtatAppareil } from "@/components/appareil";
+import { brancherAppareil, confirmerAppareil, lireAppareil, type EtatAppareil } from "@/components/appareil";
 import { Installer } from "@/components/Installer";
 import { Message } from "@/components/Message";
 import { definirRappel } from "@/server/rappels";
@@ -29,7 +29,7 @@ export function RappelDemain({ objectif, cle, demain }: { objectif: string; cle:
   async function activer() {
     setOccupe(true); setErreur(undefined);
     try {
-      const r = etat === "actif" ? {} : await brancherAppareil(cle);
+      const r = etat === "actif" ? await confirmerAppareil() : await brancherAppareil(cle);
       if ("refuse" in r && r.refuse) { setErreur("Les notifications sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur."); setEtat("refuse"); }
       else {
         const s = r.erreur ? r : await definirRappel(objectif, heure);
