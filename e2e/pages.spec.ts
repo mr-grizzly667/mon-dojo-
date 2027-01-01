@@ -48,7 +48,8 @@ for (const calme of [false, true]) {
     await page.emulateMedia({ reducedMotion: calme ? "reduce" : "no-preference" });
     await page.goto("/bienvenue");
     const torii = page.locator(".film .torii");
-    await expect(torii).toBeVisible();
+    // Le torii est d'abord une image, puis un dessin net : l'un des deux est toujours à l'écran.
+    await expect(page.locator(".film .torii:visible, .film canvas:visible")).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Entrer dans le dojo" })).not.toBeInViewport();
     await page.getByRole("link", { name: "Découvrir le dojo" }).click();
     await expect(page.getByRole("heading", { name: "Dis où tu veux aller" })).toBeInViewport({ ratio: 1, timeout: 10_000 });
