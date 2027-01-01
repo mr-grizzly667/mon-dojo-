@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { controler, entrer, surveiller } from "./aides";
 
 const PUBLIQUES = ["/bienvenue", "/tarifs", "/questions", "/contact", "/conditions", "/confidentialite", "/inscription", "/connexion", "/mot-de-passe", "/adresse-inconnue"];
-const PRIVEES = ["/", "/plus", "/projets", "/equipes", "/objectifs", "/objectifs/cibles", "/calendrier", "/concentration", "/evolution", "/statistiques", "/binome", "/notifications", "/assistant", "/profil", "/securite", "/rappels", "/bilan", "/offre", "/projets/nouveau", "/demarrage", "/import"];
+const PRIVEES = ["/", "/plus", "/projets", "/equipes", "/objectifs", "/objectifs/cibles", "/calendrier", "/concentration", "/evolution", "/statistiques", "/binome", "/notifications", "/assistant", "/profil", "/securite", "/rappels", "/carnet", "/bilan", "/offre", "/projets/nouveau", "/demarrage", "/import"];
 
 for (const theme of ["sombre", "clair"]) {
   test(`pages publiques, thème ${theme}`, async ({ page, context, baseURL }) => {

@@ -12,6 +12,7 @@ const GROUPES = [
     ["/assistant", "Sensei Kaze", "Tes priorités, tes retards et des conseils"],
     ["/calendrier", "Calendrier", "Missions, tâches et événements, jour par jour"],
     ["/concentration", "Concentration", "Un minuteur libre, sans mission"],
+    ["/carnet", "Mon carnet", "Ce que tu as appris, à relire"],
     ["/bilan", "Bilan de la semaine", "Voir ce qui a marché"],
   ]],
   ["À plusieurs", [

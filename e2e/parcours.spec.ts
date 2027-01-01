@@ -280,3 +280,25 @@ test("sur téléphone, le calendrier de la semaine s'ouvre sur aujourd'hui", asy
   await expect(page.getByRole("heading", { level: 3 }).filter({ visible: true }).first()).toContainText("aujourd'hui"); await controler(page, "calendrier de la semaine");
   const passes = page.getByText(/^Jours passés/); if (await passes.count()) { await passes.click(); await expect(page.getByRole("heading", { level: 3 }).filter({ visible: true }).first()).not.toContainText("aujourd'hui"); }
 });
+
+test("carnet : une note revient à la séance suivante, se retrouve, se corrige et s'efface", async ({ page, browser }) => {
+  const erreurs = surveiller(page); await sInscrire(page, "Kadi"); await page.waitForURL("**/demarrage");
+  const suivant = page.getByRole("button", { name: /^Continuer/ });
+  for (const [i, x] of ["Lire davantage", "Pour le plaisir", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await page.getByRole("textbox", { name: /\?/ }).fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
+  await page.getByRole("button", { name: /Lire davantage/ }).click(); await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/carnet"); await expect(page.getByText("Ta première note s'affichera ici")).toBeVisible();
+  await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**"); await expect(page.getByText("La dernière fois, tu as noté")).toHaveCount(0);
+  await page.getByRole("button", { name: "J'ai terminé" }).click(); await page.getByLabel(/Ce que j'ai appris/).fill("Arrêt page 12. Reprendre au dialogue."); await page.getByRole("button", { name: "Enregistrer" }).click(); await expect(page.getByRole("heading", { name: "Journée gagnée !" })).toBeVisible();
+
+  await page.goto("/objectifs"); await page.getByText("Lire davantage").click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/); await page.getByRole("link", { name: /Lire au calme/ }).first().click(); await page.waitForURL("**/seance/**");
+  const reprise = page.getByRole("region", { name: "La dernière fois, tu as noté" }); await expect(reprise.getByText("Arrêt page 12. Reprendre au dialogue.")).toBeVisible(); await controler(page, "séance avec la dernière note");
+  await reprise.getByRole("link", { name: "Mon carnet" }).click(); await page.waitForURL("**/carnet"); await expect(page.getByText("1 note", { exact: true })).toBeVisible(); await controler(page, "carnet");
+
+  const autre = await (await browser.newContext()).newPage(); await entrer(autre, "koffi"); await autre.goto("/carnet"); await expect(autre.locator("h1")).toHaveText("Mon carnet"); expect(await autre.content()).not.toContain("Arrêt page 12"); await autre.context().close();
+
+  await page.getByRole("button", { name: /^Modifier/ }).click(); await page.getByLabel("Ma note").fill("Arrêt page 15."); await controler(page, "note à corriger"); await page.getByRole("button", { name: "Enregistrer la note" }).click();
+  await expect(page.getByLabel("Ma note")).toHaveCount(0); await page.reload(); await expect(page.getByText("Arrêt page 15.")).toBeVisible();
+  await page.getByRole("button", { name: /^Modifier/ }).click(); await page.getByLabel("Ma note").fill(" "); await page.getByRole("button", { name: "Effacer la note" }).click(); await expect(page.getByText("Ta première note s'affichera ici")).toBeVisible();
+  expect(erreurs).toEqual([]);
+});

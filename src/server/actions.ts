@@ -372,6 +372,17 @@ export async function reglerSemaine(goal: string, ressenti: RessentiSemaine): Pr
   return rate ? { erreur: traduire(rate) } : { ok: `C'est réglé. ${duree(p.apres)} au lieu de ${duree(p.avant)} sur les 7 prochains jours.` };
 }
 
+/** Corrige une note du carnet. Sans texte, elle est effacée. */
+export async function corrigerNote(mission: string, texte: string): Promise<Retour> {
+  const r = z.object({ mission: uuid, note: z.string().trim().max(2000, "Ta note est trop longue (2000 caractères maximum).") }).safeParse({ mission, note: texte });
+  if (!r.success) return { erreur: r.error.issues[0].path[0] === "note" ? r.error.issues[0].message : RATE };
+  const { sb } = await moi(), t = sb.from("mission_notes");
+  const { data, error } = await (r.data.note ? t.update({ note: r.data.note }) : t.delete()).eq("mission_id", r.data.mission).select("mission_id");
+  if (error || !data?.length) return { erreur: error ? traduire(error) : "Cette note n'existe plus. Recharge la page." };
+  revalidatePath("/carnet");
+  return {};
+}
+
 export async function modifierMission(id: string, donnees: { titre: string; minutes: number; date: string }): Promise<Retour> {
   const r = z.object({
     titre: z.string().trim().min(1, "Donne un titre à la mission.").max(500, "Ce titre est trop long."),

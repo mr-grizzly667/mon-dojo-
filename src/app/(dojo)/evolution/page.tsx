@@ -105,6 +105,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
       </div></div>
 
       <Link className="btn-bord" href="/bilan">Mon bilan de la semaine</Link>
+      <Link className="btn-bord" href="/carnet">Mon carnet</Link>
 
       <details className="carte"><summary className="font-bold">Comment c'est calculé ?</summary>
         <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">

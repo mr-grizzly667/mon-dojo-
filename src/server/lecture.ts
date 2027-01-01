@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { ajouterJours } from "@/domain/dates";
 import { calculerBilan, semaineDuBilan } from "@/domain/progression/bilan";
+import { assemblerCarnet } from "@/domain/motivation/carnet";
 import type { Horaire } from "@/domain/planification/horaire";
 import { moi } from "./supabase";
 import { lundi, type Pause } from "@/domain/progression/evolution";
@@ -106,6 +107,27 @@ export async function historique(id: string) {
     toutes<{ mission_id: string; minutes: number }>((de, a) => sb.from("challenges").select("mission_id,minutes").eq("goal_id", id).eq("etat", "gagne").order("id").range(de, a)),
   ]);
   return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses), defis };
+}
+
+const COL_FAITE = "id,goal_id,titre,faite_date,position";
+type MissionFaite = Pick<Mission, "id" | "goal_id" | "titre" | "faite_date" | "position">;
+/** Toutes les notes « Ce que j'ai appris ». */
+export async function carnet() {
+  const { sb } = await moi();
+  const [missions, notes] = await Promise.all([
+    toutes<MissionFaite>((de, a) => sb.from("missions").select(COL_FAITE).eq("statut", "faite").order("id").range(de, a)),
+    toutes<{ mission_id: string; note: string }>((de, a) => sb.from("mission_notes").select("mission_id,note").order("mission_id").range(de, a)),
+  ]);
+  return assemblerCarnet(missions, notes);
+}
+
+/** La note la plus récente de cet objectif, parmi ses 10 dernières missions : au-delà, elle n'aide plus à reprendre. */
+export async function derniereNote(objectif: string) {
+  const { sb } = await moi();
+  const missions = lu<MissionFaite[]>(await sb.from("missions").select(COL_FAITE).eq("goal_id", objectif).eq("statut", "faite").order("faite_date", { ascending: false }).order("position", { ascending: false }).limit(10));
+  if (!missions.length) return null;
+  const notes = lu<{ mission_id: string; note: string }[]>(await sb.from("mission_notes").select("mission_id,note").in("mission_id", missions.map((m) => m.id)));
+  return assemblerCarnet(missions, notes)[0] ?? null;
 }
 
 /** De quoi calculer la série de la personne, tous objectifs réunis, même finis : un objectif atteint ne fait pas perdre sa régularité. */

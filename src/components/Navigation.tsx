@@ -17,7 +17,7 @@ const LIENS = [
   ["/profil", "Profil", "M12 11.500a3.700 3.700 0 1 0 0-7.500 3.700 3.700 0 0 0 0 7.500ZM4.500 20c.6-3.600 3.600-5.500 7.500-5.500s6.900 1.900 7.500 5.500"],
   ["/plus", "Plus", "M4.500 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M17.500 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0"],
 ] as const;
-const GRAND = 10, PETIT = [0, 2, 3, 5, 10], DANS_PLUS = ["/plus", "/assistant", "/notifications", "/calendrier", "/concentration", "/binome", "/profil", "/rappels", "/securite", "/bilan", "/offre"];
+const GRAND = 10, PETIT = [0, 2, 3, 5, 10], DANS_PLUS = ["/plus", "/assistant", "/notifications", "/calendrier", "/concentration", "/binome", "/profil", "/rappels", "/securite", "/bilan", "/carnet", "/offre"];
 
 let dernier = 0;
 /** Compte les notifications en arrière-plan : le menu ne ralentit jamais une page. */

@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Anneau } from "@/components/Anneau";
 import { terminerOuGarder, useAttente } from "@/components/attente";
 import { Message } from "@/components/Message";
 import { afficherTemps, useChrono } from "@/components/useChrono";
-import { duree } from "@/domain/dates";
+import { dire, duree } from "@/domain/dates";
 import { defiPossible } from "@/domain/motivation/defi";
 import { guider, tempsEnCours } from "@/domain/motivation/guide";
 import { RESSENTIS } from "@/domain/motivation/ressenti";
@@ -13,7 +14,7 @@ import type { Mission } from "@/server/types";
 import { Bravo } from "../Bravo";
 import { EcranDefi, ProposerDefi, useDefi } from "./ModeExtreme";
 
-export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; titre: string; defi: { bonus: number; restants: number }; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
+export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, note: noteInitiale, derniere, jour, faites, suivantes }: { mission: Mission; titre: string; defi: { bonus: number; restants: number }; unite: string | null; icone: string; modifier: boolean; note: string; derniere: { note: string; date: string } | null; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
   const cible = m.minutes * 60, { s, ecoule, enMarche, son, basculer, arreter, poser, effacer, changerSon } = useChrono(`minuteur-${m.id}`, cible);
   const extreme = useDefi(m.id), [bonus, setBonus] = useState(d.bonus);
   const [bravo, setBravo] = useState<{ attente: boolean; faites: number; suivantes: typeof suivantes }>();
@@ -76,6 +77,7 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
     <>
       {extreme.perdu && <p role="status" className="rounded-2xl bg-teinte px-4 py-3"><strong>Le défi s'arrête là.</strong> Ta mission compte toujours : continue avec le minuteur, à ton rythme.</p>}
       {bonus > 0 && <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">🔥 Défi réussi ! Touche « J'ai terminé » pour recevoir tes points doublés.</p>}
+      {derniere && !s && <Reprise {...derniere} />}
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
         <Anneau part={s / cible} graduations className={`w-full max-w-60 ${enMarche ? "" : "opacity-95"}`}>
         <p role="timer" aria-label="Temps écoulé" className="text-5xl font-bold tracking-tight tabular-nums">{afficherTemps(s)}</p>
@@ -94,6 +96,18 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
       {!enMarche && s < cible && !bonus && defiPossible(m.minutes) && <ProposerDefi mission={m.id} minutes={m.minutes} restants={d.restants} lancer={(x) => { arreter(); extreme.lancer(x); }} />}
       {!enMarche && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
     </>
+  );
+}
+
+/** Reprendre le fil : ce que la personne a écrit la dernière fois, avant que le minuteur démarre. */
+function Reprise({ note, date }: { note: string; date: string }) {
+  const longue = note.length > 180 || note.split("\n").length > 3, [tout, setTout] = useState(false);
+  return (
+    <section className="rounded-2xl bg-teinte px-4 py-3" aria-labelledby="reprise"><h2 id="reprise" className="text-base">La dernière fois, tu as noté</h2>
+      <p className={`whitespace-pre-wrap wrap-anywhere ${longue && !tout ? "line-clamp-3" : ""}`}>{note}</p>
+      <div className="flex flex-wrap items-center gap-x-4 text-sm"><span className="text-doux first-letter:uppercase">{dire(date)}</span>
+        {longue && <button className="min-h-11 font-semibold underline underline-offset-4" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? "Réduire" : "Lire la suite"}</button>}
+        <Link className="flex min-h-11 items-center font-semibold underline underline-offset-4" href="/carnet">Mon carnet</Link></div></section>
   );
 }
 
