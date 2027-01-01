@@ -33,6 +33,9 @@ export function Planning({ vue, jours, jour, aujourdhui, elements }: { vue: Vue;
       className={`block rounded-lg bg-teinte px-2 py-1 text-xs leading-snug ${e.fait ? "text-doux line-through" : retard(e, aujourdhui) || genes.has(e.id) ? "text-alerte" : ""} ${e.deplacable ? "cursor-grab" : ""}`}>
       <span aria-hidden="true">{TYPES[e.type].signe} </span><span className="sr-only">{TYPES[e.type].nom} : </span>{e.debut && <strong>{heure(e.debut)} </strong>}<span className={vue === "mois" ? "" : "wrap-anywhere"}>{e.titre}</span></Link></li>
   );
+  const enListe = (j: Jour) => { const l = duJour(j); return (
+    <li key={j} className="flex flex-col gap-2"><TitreJour j={j} aujourdhui={aujourdhui} />{l.length ? <Liste {...commun} elements={l} vide="" /> : <p className="text-sm text-doux">Rien de prévu.</p>}</li>); };
+  const passes = jours.includes(aujourdhui) ? jours.filter((j) => j < aujourdhui) : [], oublis = liste.filter((e) => passes.includes(e.date) && retard(e, aujourdhui)).length;
 
   return (
     <>
@@ -40,8 +43,11 @@ export function Planning({ vue, jours, jour, aujourdhui, elements }: { vue: Vue;
       {vue === "jour" && <Liste {...commun} elements={duJour(jour)} vide="Rien de prévu ce jour-là." />}
 
       {vue === "semaine" && <>
-        <ol className="flex flex-col gap-4 lg:hidden">{jours.map((j) => { const l = duJour(j); return (
-          <li key={j} className="flex flex-col gap-2"><TitreJour j={j} aujourdhui={aujourdhui} />{l.length ? <Liste {...commun} elements={l} vide="" /> : <p className="text-sm text-doux">Rien de prévu.</p>}</li>); })}</ol>
+        {/* Sur téléphone, la semaine en cours s'ouvre sur aujourd'hui. */}
+        <div className="flex flex-col gap-4 lg:hidden">
+          {passes.length > 0 && <details><summary className="btn-texte w-full">Jours passés{oublis > 0 && ` (en retard : ${oublis})`}</summary><ol className="mt-2 flex flex-col gap-4">{passes.map(enListe)}</ol></details>}
+          <ol className="flex flex-col gap-4">{jours.filter((j) => !passes.includes(j)).map(enListe)}</ol>
+        </div>
         <ol className="hidden grid-cols-7 gap-2 lg:grid">{jours.map((j) => { const l = duJour(j); return (
           <li key={j} {...cible(j)} className={`flex min-h-72 min-w-0 flex-col gap-2 rounded-2xl border p-2 ${survol === j ? "border-vent bg-teinte" : "border-trait bg-carte"}`}>
             <TitreJour j={j} aujourdhui={aujourdhui} court />{l.length ? <ul className="flex flex-col gap-1.5">{l.map(puce)}</ul> : <p className="px-1 text-xs text-doux">Libre</p>}</li>); })}</ol>

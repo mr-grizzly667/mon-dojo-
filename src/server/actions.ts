@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ajouterJours } from "@/domain/dates";
+import { ajouterJours, duree } from "@/domain/dates";
+import { proposerSemaine, type RessentiSemaine } from "@/domain/motivation/ressenti";
 import { jour as schemaJour, schemaCreation, schemaImport, schemaModification, type Creation, type Importation, type Modification } from "@/domain/objectif/schema";
 import { alleger } from "@/domain/planification/alleger";
 import { decaler } from "@/domain/planification/decaler";
@@ -356,6 +357,19 @@ export async function reglerDuree(id: string, minutes: number): Promise<Retour> 
   if (error || !data?.length) return { erreur: error ? traduire(error) : "Cette mission a changé. Recharge la page." };
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Après le bilan : allège ou allonge les 7 jours qui viennent. Le calcul est refait ici, sur les données du moment. */
+export async function reglerSemaine(goal: string, ressenti: RessentiSemaine): Promise<Retour> {
+  if (!uuid.safeParse(goal).success || !z.enum(["facile", "dur"]).safeParse(ressenti).success) return { erreur: RATE };
+  const [{ sb, jour }, o] = await Promise.all([moi(), objectif(goal)]);
+  const p = o?.statut === "actif" ? proposerSemaine(ressenti, o.missions, o.horaire, jour) : null;
+  if (!o || !p) return { erreur: "Ton programme a changé. Recharge la page." };
+  const durees = [...new Set(p.changements.map((c) => c.minutes))];
+  const r = await Promise.all(durees.map((minutes) => sb.from("missions").update({ minutes }).eq("goal_id", goal).eq("statut", "a_faire").in("id", p.changements.filter((c) => c.minutes === minutes).map((c) => c.id))));
+  revalidatePath("/", "layout");
+  const rate = r.find((x) => x.error)?.error;
+  return rate ? { erreur: traduire(rate) } : { ok: `C'est réglé. ${duree(p.apres)} au lieu de ${duree(p.avant)} sur les 7 prochains jours.` };
 }
 
 export async function modifierMission(id: string, donnees: { titre: string; minutes: number; date: string }): Promise<Retour> {

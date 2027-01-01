@@ -260,3 +260,23 @@ test("l'accueil d'une personne active reste court sur téléphone, et rien ne di
   await expect(voir).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollHeight), "hauteur de l'accueil").toBeLessThan(2600);
   await expect(projets).toBeHidden(); await voir.click(); await expect(projets).toBeVisible(); await expect(page.getByRole("heading", { name: "Mes ceintures" })).toBeVisible(); await controler(page, "accueil déplié");
 });
+
+test("bilan « Trop dur » : la semaine s'allège d'un geste, et ne se propose pas deux fois", async ({ page }) => {
+  const erreurs = surveiller(page); await sInscrire(page, "Oumar"); await page.waitForURL("**/demarrage");
+  const suivant = page.getByRole("button", { name: /^Continuer/ });
+  for (const [i, x] of ["Lire davantage", "Pour le plaisir", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await page.getByRole("textbox", { name: /\?/ }).fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
+  await page.getByRole("button", { name: /Lire davantage/ }).click(); await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/bilan"); await page.getByText("Trop dur", { exact: true }).click(); await page.getByRole("button", { name: "Enregistrer mon bilan" }).click();
+  const alleger = page.getByRole("button", { name: /^Alléger ma semaine/ }); await expect(alleger).toBeVisible(); await controler(page, "bilan trop dur");
+  await alleger.click(); await expect(page.getByText(/^C'est réglé\./)).toBeVisible(); await expect(alleger).toHaveCount(0); await controler(page, "semaine allégée");
+  await page.reload(); await expect(page.getByText(/^Changer le rythme pour toujours/)).toBeVisible(); await expect(alleger).toHaveCount(0);
+  await page.goto("/calendrier"); await expect(page.getByRole("listitem", { includeHidden: true }).filter({ hasText: "Lire au calme" }).filter({ hasText: /20.min/ }).first()).toBeAttached();
+  expect(erreurs).toEqual([]);
+});
+
+test("sur téléphone, le calendrier de la semaine s'ouvre sur aujourd'hui", async ({ page }) => {
+  await entrer(page, "awa"); await page.goto("/calendrier"); if (page.viewportSize()!.width >= 1024) return;
+  await expect(page.getByRole("heading", { level: 3 }).filter({ visible: true }).first()).toContainText("aujourd'hui"); await controler(page, "calendrier de la semaine");
+  const passes = page.getByText(/^Jours passés/); if (await passes.count()) { await passes.click(); await expect(page.getByRole("heading", { level: 3 }).filter({ visible: true }).first()).not.toContainText("aujourd'hui"); }
+});
