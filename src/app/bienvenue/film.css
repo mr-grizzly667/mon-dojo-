@@ -1,3 +1,5 @@
+/* Derrière les barres du téléphone, la même nuit que le lac. */
+html:has(.film) { background: #050f20; }
 .film { position: fixed; inset: 0; height: 100lvh; overflow: hidden; z-index: -1; background: linear-gradient(#3f84a8, #cfd3dc 38%, #7f92a8 55%, #16304a 75%, #050f20); }
 .film > * { position: absolute; }
 .film > [hidden] { display: none; }
@@ -6,7 +8,9 @@
 .film { --h: max(100lvh, 59.49vw); }
 @media (max-aspect-ratio: 56/100) { .film { --h: max(100lvh, 178.25vw); } }
 .film .torii, .film .reflet { max-width: none; will-change: transform, opacity; }
-.film .torii { width: calc(var(--h) * .19); height: calc(var(--h) * .35); left: calc(50% + var(--h) * -.0845); top: calc(50% + var(--h) * -.152); }
+.film .torii { width: calc(var(--h) * .19); height: calc(var(--h) * .35); left: calc(50% + var(--h) * -.0845); top: calc(50% + var(--h) * -.152); transform-origin: 49.5% 40.57%; }
+/* Trois fois plus grand, puis réduit : net de près, sans toile. */
+.film .torii.proche { width: calc(var(--h) * .57); height: calc(var(--h) * 1.05); left: calc(50% + var(--h) * -.27265); top: calc(50% + var(--h) * -.436); }
 .film canvas { inset: 0; width: 100%; height: 100%; }
 .film .salle { inset: 0; overflow: hidden; will-change: clip-path, opacity; }
 .film .salle img { width: 100%; height: 100%; max-width: none; object-fit: cover; will-change: transform; }

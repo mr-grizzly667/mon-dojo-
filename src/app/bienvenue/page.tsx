@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { PiedPublic } from "@/components/PagePublique";
 import { Decouvrir } from "./Decouvrir";
@@ -7,6 +7,9 @@ import eleves from "./eleves.webp";
 import "./film.css";
 
 export const metadata: Metadata = { title: { absolute: "Mon Dojo : un objectif, une mission par jour" }, description: "Écris ton objectif. Mon Dojo le découpe en petites missions, et chaque étape réussie te donne une ceinture." };
+
+/** La barre du téléphone prend la couleur du ciel. */
+export const viewport: Viewport = { themeColor: "#0c2c48", viewportFit: "cover" };
 
 const OUTILS = [
   ["Projets et tâches", "Range ton travail en tâches, en tableau Kanban et en jalons. L'avancement se calcule tout seul."],

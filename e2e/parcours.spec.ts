@@ -26,7 +26,8 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   await expect(page.getByText("Marcher puis courir 10 minutes").first()).toBeVisible(); await expect(page.getByText(/Avancer sur : Poser/)).toHaveCount(0);
   // Les actions se changent plus tard, et les missions à venir suivent.
   await page.goto("/objectifs"); await page.getByText("Courir 5 km sans m'arrêter").click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/); await page.goto(`${page.url()}/modifier`);
-  await page.getByRole("textbox", { name: "Action 2, étape 1" }).fill("Courir autour du stade"); await controler(page, "modifier les actions"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/);
+  // La page finit parfois de s'installer pendant la saisie : on vérifie ce qui est écrit, comme le ferait une personne.
+  await expect(async () => { const champ = page.getByRole("textbox", { name: "Action 2, étape 1" }); await champ.fill("Courir autour du stade"); await expect(champ).toHaveValue("Courir autour du stade", { timeout: 500 }); }).toPass(); await controler(page, "modifier les actions"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/);
   await page.goto(`${page.url()}/modifier`); await expect(page.getByRole("textbox", { name: "Action 2, étape 1" })).toHaveValue("Courir autour du stade");
   await page.goto("/calendrier"); await expect(page.getByText("Marcher puis courir 10 minutes")).toHaveCount(0);
 

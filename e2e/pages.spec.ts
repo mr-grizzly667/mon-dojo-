@@ -50,7 +50,7 @@ for (const calme of [false, true]) {
     await page.goto("/bienvenue");
     const torii = page.locator(".film .torii");
     // Le torii est d'abord une image, puis un dessin net : l'un des deux est toujours à l'écran.
-    await expect(page.locator(".film .torii:visible, .film canvas:visible")).toHaveCount(1);
+    await expect(page.locator(".film .torii:visible, .film canvas:visible")).not.toHaveCount(0);
     await expect(page.getByRole("link", { name: "Entrer dans le dojo" })).not.toBeInViewport();
     await page.getByRole("link", { name: "Découvrir le dojo" }).click();
     await expect(page.getByRole("heading", { name: "Dis où tu veux aller" })).toBeInViewport({ ratio: 1, timeout: 10_000 });
@@ -75,12 +75,12 @@ async function rouge(page: Page) {
   for (let i = 0; i < fin; i += 3) if (data[i] > 90 && data[i] > 2.2 * data[i + 1] && data[i] > 1.8 * data[i + 2]) n++;
   return (n / (fin / 3)) * 100;
 }
-test("bienvenue : le torii est dessiné à l'arrivée et pendant la traversée", async ({ page }) => {
+for (const apple of [false, true]) test(`bienvenue : le torii est dessiné à l'arrivée et pendant la traversée${apple ? " (comme sur iPhone)" : ""}`, async ({ page, browserName }) => {
+  if (apple) await page.addInitScript(() => Object.defineProperty(navigator, "vendor", { get: () => "Apple Computer, Inc." }));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/bienvenue"); await page.waitForTimeout(1500);
   const vu: number[] = [];
-  for (const x of [0, .3, .55, 0]) { await page.evaluate((x) => scrollTo(0, innerHeight * x), x); await page.waitForTimeout(500); vu.push(await rouge(page)); }
+  for (const x of [0, .3, .55, 0]) { await page.evaluate((x) => scrollTo(0, innerHeight * x), x); await page.waitForTimeout(500); vu.push(await rouge(page)); if (x === .55) await expect(page.locator(".film canvas")).toBeVisible({ visible: !apple && browserName === "chromium" }); }
   const note = vu.map((v) => v.toFixed(2)).join(" ");
-  const essais = await page.evaluate(async () => { const i = document.querySelector<HTMLImageElement>(".film .torii")!, r: string[] = []; for (const [nom, source] of [["image", async () => i], ["bitmap", async () => createImageBitmap(i)]] as const) { try { const c = document.createElement("canvas"); c.width = 190; c.height = 350; const x = c.getContext("2d")!; x.drawImage(await source(), 0, 0, 190, 350); r.push(nom + " " + x.getImageData(69, 35, 1, 1).data.join(",")); } catch (e) { r.push(nom + " " + e); } } return r.join(" ; "); });
-  expect(Math.min(...vu), `rouge à l'écran : ${note} | ${essais}`).toBeGreaterThan(.3);
+  expect(Math.min(...vu), `rouge à l'écran : ${note}`).toBeGreaterThan(.3);
 });

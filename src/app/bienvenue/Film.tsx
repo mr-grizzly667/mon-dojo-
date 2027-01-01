@@ -38,12 +38,15 @@ export function Film() {
     };
     /** Le torii est redessiné à sa taille exacte à chaque image : il n'est jamais étiré par le navigateur. */
     const dessiner = (zoom: number, opacite: number) => {
-      const pret = !!porteNette, montre = pret && opacite > 0;
-      torii.style.visibility = pret ? "hidden" : ""; toile.hidden = !montre;
+      const montre = dessinSur && opacite > 0;
+      // L'image d'origine ne s'efface que si le dessin la remplace vraiment. Sinon, c'est elle qui grandit.
+      torii.style.visibility = (dessinSur && zoom > 1) || !opacite ? "hidden" : "";
+      if (!dessinSur) { torii.style.opacity = opacite.toFixed(3); torii.style.transform = `scale(${(zoom / (apple ? 3 : 1)).toFixed(4)})`; }
+      if (toile.hidden !== !montre) toile.hidden = !montre;
       if (!montre || trace === zoom) return;
       trace = zoom; const k = zoom * h / 1000 * net;
       ctx.clearRect(0, 0, toile.width, toile.height); ctx.globalAlpha = opacite; ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(porteNette!, toile.width / 2 + 9.5 * net * h / 1000 - 94 * k, toile.height / 2 - 10 * net * h / 1000 - 142 * k, 190 * k, 350 * k);
+      ctx.drawImage(torii, toile.width / 2 + 9.5 * net * h / 1000 - 94 * k, toile.height / 2 - 10 * net * h / 1000 - 142 * k, 190 * k, 350 * k);
     };
     /** Le dojo apparaît d'abord dans l'ouverture du torii, puis prend tout l'écran. */
     const ouvrir = (t: number, zoom: number, sortie: number, retour: number) => {
@@ -58,9 +61,18 @@ export function Film() {
       interieur.style.transform = `scale(${Math.min(1, Math.max(besoin, .45 + .55 * entre(t, .24, .9))).toFixed(4)})`;
     };
     // Le torii est décodé d'avance, hors du défilement.
-    let porteNette: ImageBitmap | null = null, parti = false;
+    // Sur iPhone, iPad et Safari, la toile peut rester vide : l'image, posée en grand, fait elle-même tout le chemin.
+    const apple = /Apple/.test(navigator.vendor) && !fixe; torii.classList.toggle("proche", apple);
+    let dessinSur = false, parti = false;
     const preparer = async () => {
-      try { await torii.decode(); const b = await createImageBitmap(torii); if (parti) { b.close(); return; } porteNette = b; trace = -1; demander(); } catch { /* le torii reste simplement à sa place */ }
+      try {
+        await torii.decode(); if (parti) return;
+        // On regarde que le dessin marche avant de s'y fier.
+        const essai = document.createElement("canvas"); essai.width = 190; essai.height = 350;
+        const e = essai.getContext("2d")!; e.drawImage(torii, 0, 0, 190, 350);
+        const [r, v, , a] = e.getImageData(70, 35, 1, 1).data;
+        if (a > 200 && r > 2 * v) { dessinSur = true; torii.style.transform = torii.style.opacity = ""; trace = -1; demander(); }
+      } catch { /* l'image d'origine fait tout le chemin */ }
     };
     const jouer = () => {
       image = 0;
@@ -81,9 +93,10 @@ export function Film() {
     const demander = () => { image ||= requestAnimationFrame(jouer); };
     // La page n'est mesurée que si sa taille change, jamais pendant le défilement.
     const taille = new ResizeObserver(() => { mesurer(); demander(); }); taille.observe(document.body);
-    mesurer(); jouer(); if (!fixe) void preparer();
+    mesurer(); jouer(); if (!fixe && !apple) void preparer();
+    const perdu = () => { dessinSur = false; demander(); }; toile.addEventListener("contextlost", perdu);
     addEventListener("scroll", demander, { passive: true });
-    return () => { parti = true; porteNette?.close(); cancelAnimationFrame(image); taille.disconnect(); removeEventListener("scroll", demander); };
+    return () => { parti = true; toile.removeEventListener("contextlost", perdu); cancelAnimationFrame(image); taille.disconnect(); removeEventListener("scroll", demander); };
   }, []);
 
   return (
