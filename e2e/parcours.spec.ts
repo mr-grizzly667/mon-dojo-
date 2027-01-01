@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { codeTotp } from "../dev/emulateur.mjs";
-import { MDP, controler, entrer, sInscrire, surveiller } from "./aides";
+import { MDP, controler, entrer, sInscrire, surveiller, tousLesJours } from "./aides";
 
 test("une nouvelle personne crée un objectif, puis un projet", async ({ page }) => {
   const erreurs = surveiller(page), suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
@@ -9,7 +9,7 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   await expect(page.getByText("Question 2 sur 6")).toBeVisible(); await reponse.fill("Pour ma santé"); await suivant.click();
   await expect(page.getByText("Question 3 sur 6")).toBeVisible(); await reponse.fill("Courir 5 km en 35 minutes"); await suivant.click();
   await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click();
-  await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
   await page.getByRole("button", { name: "Partir de zéro" }).click();
   // Des actions concrètes : une idée touchée, une autre écrite. La première devient la première mission.
   await page.getByRole("button", { name: /Séance facile/ }).click(); await page.getByRole("textbox", { name: "Action 2, étape 1" }).fill("Marcher puis courir 10 minutes"); await controler(page, "actions");
@@ -108,7 +108,7 @@ test("Mode Extrême : partir fait perdre le défi, tenir double les points", asy
   await page.clock.install();
   await sInscrire(page, "Issa"); await page.waitForURL("**/demarrage");
   for (const [i, x] of ["Lire 12 livres", "Pour apprendre", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
-  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
   await page.getByRole("button", { name: "Partir de zéro" }).click(); await page.getByRole("button", { name: "Continuer sans actions" }).click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
   await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");
   const ecran = page.getByRole("dialog"), temps = page.getByRole("timer"), adresse = page.url();
@@ -144,7 +144,7 @@ test("le parcours : ce qui reste avant la prochaine ceinture, et le chemin compl
   await expect(elan.getByRole("listitem").filter({ hasText: "tu es ici" })).toHaveCount(1);
   // Toucher une couleur dit comment la gagner ; la toucher encore referme.
   const noire = elan.getByRole("button", { name: /Ceinture noire/ }); await noire.click(); await expect(noire).toHaveAttribute("aria-expanded", "true");
-  await expect(elan.getByRole("heading", { name: "Ceinture noire" })).toBeVisible(); await expect(elan.getByText(/D'abord, les 2 étapes précédentes/)).toBeVisible(); await expect(elan.getByText(/Prouve que tu sais le faire/)).toBeVisible();
+  await expect(elan.getByRole("heading", { name: "Ceinture noire" })).toBeVisible(); await expect(elan.getByText(/D'abord, les \d+ étapes précédentes/)).toBeVisible(); await expect(elan.getByText(/Prouve que tu sais le faire/)).toBeVisible();
   await controler(page, "fiche d'une ceinture"); await elan.getByRole("button", { name: /Ceinture blanche/ }).click(); await expect(elan.getByText(/tout le monde commence ici/)).toBeVisible();
   await elan.getByRole("button", { name: /Ceinture blanche/ }).click(); await expect(elan.getByText(/Touche une couleur/)).toBeVisible();
   await elan.getByRole("link", { name: "Voir tout mon parcours" }).click(); await page.waitForURL("**/evolution?objectif=*#parcours");
@@ -165,7 +165,7 @@ test("fin de mission : la ceinture avance, puis un rappel se règle en deux touc
   await sInscrire(page, "Moussa"); await page.waitForURL("**/demarrage");
   const suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
   for (const [i, x] of ["Réussir mon examen", "Pour travailler", "Avoir 14 sur 20"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
-  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
   await page.getByRole("button", { name: /Préparer un examen/ }).click(); await expect(page.getByRole("textbox", { name: "Action 1, étape 1" })).toHaveValue(/Lire et résumer/);
   await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
   await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");

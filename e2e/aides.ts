@@ -30,3 +30,5 @@ export function surveiller(page: Page) {
   page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.text())) erreurs.push(m.text()); });
   return erreurs;
 }
+/** Une mission dès aujourd'hui, même si les essais tournent un samedi ou un dimanche. */
+export async function tousLesJours(page: Page) { for (const j of ["Samedi", "Dimanche"]) await page.getByText(j, { exact: true }).click(); }
