@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { absent } from "@/domain/motivation/absence";
 import { nomCeinture } from "@/components/Ceinture";
 import { Couleurs } from "@/components/Couleurs";
 import { Parcours, VersCeinture } from "@/components/Parcours";
@@ -33,7 +34,8 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
   const e = calculerEvolution({ ...o, ...h, jour });
   const ceinture = calculerCeinture(o.etapes, o.missions, o.ceintures.at(-1)?.niveau);
   const seance = o.horaire[0]?.minutes || 30, n = Math.ceil(Math.abs(e.ecart) / seance), s = n > 1 ? "séances" : "séance";
-  const titre = o.statut !== "actif" ? TITRES[o.statut] : !e.ecart ? "Tu es à jour" : e.ecart > 0 ? `${n} ${s} d'avance` : `${n} ${s} à rattraper`;
+  const pause = o.statut === "actif" && e.ecart < 0 && absent(o.missions, jour); // après une pause, pas de compte en grand titre
+  const titre = o.statut !== "actif" ? TITRES[o.statut] : !e.ecart ? "Tu es à jour" : e.ecart > 0 ? `${n} ${s} d'avance` : pause ? "Ton chemin t'attend" : `${n} ${s} à rattraper`;
   const depasse = o.statut === "actif" && o.date_cible && e.finPrevue && e.finPrevue > o.date_cible ? ecartJours(o.date_cible, e.finPrevue) : 0;
   const mois = typeof q.mois === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(q.mois) ? q.mois : jour.slice(0, 7);
   const lien = (m: string) => `/evolution?objectif=${o.id}&mois=${m}`;
@@ -50,6 +52,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
           <li key={x.id} className="max-w-full"><Link href={`/evolution?objectif=${x.id}`} aria-current={x.id === o.id ? "true" : undefined}
             className={`flex min-h-12 items-center rounded-2xl border px-4 py-2 ${x.id === o.id ? "border-vent bg-vent font-bold text-sur" : "border-doux bg-plein"}`}><span className="truncate">{x.icone} {x.nom}</span></Link></li>))}</ul></nav>
       )}
+      {pause && <p>Rien n'est perdu. Ton programme a {n} {s} de décalage : il se remet en ordre quand tu reprends.</p>}
       {o.statut === "actif" && e.ecart < 0 && <Link className="btn-bord" href="/">Reprendre en douceur</Link>}
       {depasse > 0 && <p className="rounded-2xl bg-teinte px-4 py-3">Ton programme finit le {dire(e.finPrevue!, true)}, soit {depasse} {depasse > 1 ? "jours" : "jour"} après ta date. Tu peux changer ta date ou ton rythme. <Link className="font-semibold underline" href={`/objectifs/${o.id}/modifier`}>Modifier</Link></p>}
 

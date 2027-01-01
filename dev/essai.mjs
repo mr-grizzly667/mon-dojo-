@@ -1,5 +1,5 @@
 // npm run essai : lance l'app sur une base jetable, avec deux personnes et plusieurs semaines d'activité.
-// Comptes : awa@exemple.test, koffi@exemple.test et ama@exemple.test (administration), mot de passe essai-dojo-1.
+// Comptes : awa@exemple.test, koffi@exemple.test, ama@exemple.test (administration) et sam@exemple.test (de retour après trois semaines), mot de passe essai-dojo-1.
 // Le code du téléphone se calcule avec codeTotp (dev/emulateur.mjs) à partir de la clé affichée. Tout disparaît à l'arrêt.
 import { spawn } from "node:child_process";
 import { demarrerEmulateur } from "./emulateur.mjs";
@@ -47,6 +47,9 @@ async function preparer(db, hacher) {
   const fete = await projet(awa, equipe, "Fête du club", iso(20));
   await tache(awa, equipe, fete, "Réserver la salle", { echeance: iso(6) });
   await objectif(koffi, { nom: "Parler anglais au travail", etapes: 4, de: -30, a: 60, fait: (n) => n < -2 });
+  const sam = await personne("Sam", "sam@exemple.test");
+  await objectif(sam, { nom: "Apprendre à programmer", etapes: 3, de: -50, a: 40, fait: (n) => n < -21 });
+  await objectif(sam, { nom: "Parler anglais", etapes: 3, de: -50, a: 40, fait: (n) => n < -28 });
 }
 
 const ia = await demarrerFausseIA(54322); // jamais la vraie : aucun coût pendant les essais

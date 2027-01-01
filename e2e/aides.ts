@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const MDP = "essai-dojo-1";
-export async function entrer(page: Page, qui: "awa" | "koffi" | "ama") {
+export async function entrer(page: Page, qui: "awa" | "koffi" | "ama" | "sam") {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(`${qui}@exemple.test`);
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);

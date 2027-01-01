@@ -1,5 +1,5 @@
 /** Les conseils calculés par le site, sans IA. L'IA reçoit ces résultats et les explique : elle ne refait pas les comptes. */
-import { ajouterJours, ecartJours, type Jour } from "../dates";
+import { ajouterJours, dire, ecartJours, type Jour } from "../dates";
 import type { JourActif } from "../productivite/cibles";
 import type { Donnees } from "./donnees";
 
@@ -24,7 +24,8 @@ export function priorites(d: Donnees, combien = 3): Conseil[] {
   const noms = new Map([...d.projets, ...d.objectifs].map((x) => [x.id, x.nom])), vus = new Set<string>();
   const missions = [...d.missions].sort((a, b) => a.date.localeCompare(b.date)).filter((m) => m.date <= d.jour && !vus.has(m.goal_id) && vus.add(m.goal_id)).map((m) => {
     const [poids, quand] = presse(m.date, d.jour);
-    return { poids, type: "mission" as const, id: m.id, titre: m.titre, dans: noms.get(m.goal_id) ?? "", href: `/seance/${m.id}`, raisons: [quand!] };
+    return { poids, type: "mission" as const, id: m.id, titre: m.titre, dans: noms.get(m.goal_id) ?? "", href: `/seance/${m.id}`, // Une mission en retard se présente par sa date : compter les jours ressemblerait à un reproche.
+      raisons: [m.date < d.jour ? `Prévue le ${dire(m.date)}` : quand!] };
   });
   const lesMiennes = d.taches.filter((t) => t.aMoi && (!t.debut || t.debut <= d.jour)).map((t) => {
     const [p, quand] = presse(t.echeance, d.jour);

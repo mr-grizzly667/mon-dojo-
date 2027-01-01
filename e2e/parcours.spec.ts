@@ -192,3 +192,20 @@ test("l'inscription reprend le fuseau horaire du téléphone, et il reste modifi
   await page.goto("/profil"); await expect(page.getByLabel("Fuseau horaire")).toHaveValue("America/Toronto");
   expect(erreurs).toEqual([]); await page.context().close();
 });
+
+test("après trois semaines d'absence, un seul geste ouvre une petite mission, sans compter le retard", async ({ page, context, baseURL }, info) => {
+  test.skip(info.project.name !== "telephone", "la reprise change les données : une seule fois"); test.setTimeout(90_000);
+  const erreurs = surveiller(page); await entrer(page, "sam");
+  for (const theme of ["clair", "sombre"]) {
+    await context.addCookies([{ name: "theme", value: theme, url: baseURL! }]); await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Bon retour, Sam !" })).toBeVisible(); await expect(page.getByText(/missions faites, tes points/)).toBeVisible();
+    await expect(page.getByText(/t'attendent|en retard|à rattraper/i).filter({ visible: true })).toHaveCount(0); await expect(page.getByRole("button", { name: /Reprendre avec/ })).toHaveCount(1);
+    await page.getByText("Reprendre autrement").click(); await expect(page.getByRole("button", { name: "Décaler la suite" })).toHaveCount(2); await controler(page, `retour (${theme})`);
+    await page.goto("/evolution"); await expect(page.getByRole("heading", { level: 1, name: "Ton chemin t'attend" })).toBeVisible(); await controler(page, `évolution après une pause (${theme})`);
+  }
+  await page.goto("/"); await page.locator("label", { hasText: "Parler anglais" }).click(); await page.getByRole("button", { name: "Reprendre avec 12 minutes" }).click();
+  await page.waitForURL("**/seance/**"); await expect(page.getByRole("heading", { level: 1 })).toContainText("12 minutes pour reprendre"); await expect(page.getByText("Parler anglais")).toBeVisible();
+  // Une seule mission aujourd'hui, même avec deux objectifs, et plus rien en attente.
+  await page.goto("/"); await expect(page.getByRole("heading", { level: 1 })).toContainText(/12.min et/); await expect(page.getByRole("heading", { name: "Ensuite" })).toHaveCount(0); await expect(page.getByText(/t'attend/).filter({ visible: true })).toHaveCount(0);
+  expect(erreurs).toEqual([]);
+});

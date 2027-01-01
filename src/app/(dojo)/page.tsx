@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { FeteCeinture } from "@/components/FeteCeinture";
 import { GarderPages } from "@/components/HorsLigne";
 import { Kaze } from "@/components/Kaze";
+import { absent, aReprendre } from "@/domain/motivation/absence";
 import { dire, duree, ecartJours, jourSemaine, momentDuJour } from "@/domain/dates";
 import { motDuSensei, type Contexte } from "@/domain/motivation/messages";
 import { presenter } from "@/domain/motivation/titre";
@@ -16,7 +17,7 @@ import { calendrier, cibles } from "@/server/lecture-productivite";
 import { calculerRattrapage } from "@/server/rattrapage";
 import { moi } from "@/server/supabase";
 import { Elan } from "./Elan";
-import { MissionsDuJour, MissionVedette, MoinsDeTemps, Rattrapage } from "./Missions";
+import { MissionsDuJour, MissionVedette, MoinsDeTemps, Rattrapage, Retrouvailles } from "./Missions";
 import { ResumeCibles, RendezVous } from "./Productivite";
 import { ConseilsDuJour } from "./Conseils";
 import { ResumeProjets, TachesDuJour } from "./Projets";
@@ -31,18 +32,22 @@ export default async function Aujourdhui() {
   if (!tous.length && !projets.projets && !mesEquipes.length && !rendezVous.length && !mesCibles.length) redirect("/demarrage");
   const taches = projets.taches, nTaches = taches.length > 1 ? `${taches.length} tâches t'attendent` : "Une tâche t'attend";
 
-  const rattrapages = (await Promise.all([...new Set(retard.map((m) => m.goal_id))].map(objectif))).filter((o) => o !== null).map((o) => {
+  // Le programme complet ne se lit que s'il y a quelque chose à rattraper.
+  const suivis = retard.length ? (await Promise.all(actifs.map((o) => objectif(o.id)))).filter((o) => o !== null) : [];
+  const rattrapages = suivis.filter((o) => retard.some((m) => m.goal_id === o.id)).map((o) => {
     const r = calculerRattrapage(o, jour);
     const premiere = retard.find((m) => m.goal_id === o.id);
     return { id: o.id, objectif: o.nom, premiere: premiere && { id: premiere.id, titre: premiere.titre, minutes: premiere.minutes }, nombre: r.nombre, fin: r.fin, finDecalage: r.finDecalage, finRepartition: r.finRepartition,
-      // Trois jours sans séance : on propose de revenir par une toute petite mission.
-      absence: ecartJours([...o.missions.flatMap((m) => m.faite_date ?? [])].sort().at(-1) ?? o.missions.map((m) => m.date).sort()[0], jour) >= 3 };
+      absence: absent(o.missions, jour) };
   });
+  // De retour après une pause : un seul geste, et tout ce qui est déjà gagné. Le reste attend derrière « Reprendre autrement ».
+  const pauses = aReprendre(suivis, jour).flatMap((o) => rattrapages.find((r) => r.id === o.id) ?? []), retour = pauses.length > 0;
+  const acquis = { missions: suivis.reduce((t, o) => t + o.missions.filter((m) => m.statut === "faite").length, 0), ceinture: Math.max(0, ...suivis.map((o) => niveau.get(o.id) ?? 0)) };
   const nom = (id: string) => actifs.find((o) => o.id === id)!;
   const reste = aFaire.reduce((t, m) => t + m.minutes, 0);
   const contexte: Contexte = !aFaire.length && faites.length ? "fini" : retard.length ? "retour" : aFaire.length ? (faites.length ? "milieu" : jourSemaine(jour) === 1 ? "lundi" : "a_faire") : faites.length ? "fini" : "repos";
   const mot = motDuSensei(contexte, ecartJours("2026-01-01", jour), raison);
-  const titre = !actifs.length ? (taches.length ? nTaches : tous.length ? "Aucun objectif actif" : "Rien de prévu aujourd'hui")
+  const titre = retour ? `Bon retour, ${profil.prenom} !` : !actifs.length ? (taches.length ? nTaches : tous.length ? "Aucun objectif actif" : "Rien de prévu aujourd'hui")
     : aFaire.length ? (faites.length ? <>Encore {duree(reste)} et c'est gagné</> : <>{duree(reste)} et ta journée est gagnée</>)
     : faites.length ? `Journée réussie, ${profil.prenom} !` : retard.length ? "On reprend ?" : taches.length ? nTaches : "Rien de prévu aujourd'hui";
 
@@ -59,27 +64,28 @@ export default async function Aujourdhui() {
       <header className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 pb-2 lg:col-span-2 lg:gap-x-12 lg:pb-8">
         <p className="col-span-2 text-doux lg:col-span-1">{salut} {profil.prenom} · {dire(jour)}</p>
         <h1 className="min-w-0 text-[2rem] leading-[1.1] lg:text-6xl lg:leading-[1.05]">{titre}</h1>
-        <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">{jourEnCours ? <CadranDuJour missions={[...faites, ...aFaire].map((m) => ({ id: m.id, minutes: m.minutes, faite: m.statut === "faite" }))} /> : <Kaze className="size-24 lg:size-40" />}</div>
+        <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">{jourEnCours && !retour ? <CadranDuJour missions={[...faites, ...aFaire].map((m) => ({ id: m.id, minutes: m.minutes, faite: m.statut === "faite" }))} /> : <Kaze className="size-24 lg:size-40" />}</div>
         {actifs.length > 0 && <p className="col-span-2 mt-2 max-w-2xl self-start lg:col-span-1 lg:mt-0 lg:text-xl">{mot} <span className="font-bold whitespace-nowrap text-vent max-lg:block"><span className="max-lg:hidden" aria-hidden="true">· </span>Sensei Kaze</span></p>}
       </header>
       <div className="flex min-w-0 flex-col gap-4 empty:hidden lg:col-span-2">
         {tous.filter((o) => aFeter.has(o.id)).map((o) => <FeteCeinture key={o.id} id={o.id} objectif={o.nom} niveau={aFeter.get(o.id)!} lien />)}
         {invite && <Link className="btn-bord" href={invite}>Voir l'invitation reçue</Link>}
-        {rattrapages.filter((r) => r.absence).map((r) => <Rattrapage key={r.id} {...r} />)}
-        {jourEnCours && <MissionVedette lignes={lignes} />}
+        {retour ? <Retrouvailles pauses={pauses} acquis={acquis} jour={lignes} /> : <>
+          {rattrapages.filter((r) => r.absence).map((r) => <Rattrapage key={r.id} {...r} />)}
+          {jourEnCours && <MissionVedette lignes={lignes} />}</>}
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         {courrier && <Link className="carte block border-vent" href="/binome"><span className="text-sm text-doux">{courrier.prenom} t'a écrit{courrier.nombre > 1 && ` ${courrier.nombre} messages`}</span><span className="block font-bold wrap-anywhere">« {courrier.dernier} »</span></Link>}
         {revue && !revue.note && revue.bilan.minutes > 0 && <Link className="btn-bord" href="/bilan">Voir mon bilan de la semaine</Link>}
-        {jourEnCours && <MissionsDuJour lignes={lignes} />}
-        {aFaire.length > 0 && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
+        {jourEnCours && !retour && <MissionsDuJour lignes={lignes} />}
+        {aFaire.length > 0 && !retour && <MoinsDeTemps missions={aFaire.map(({ id, titre, minutes }) => ({ id, titre, minutes }))} />}
         {actifs.length > 0 && aFaire.length > 0 && <Semaine jours={jours} aujourdhui={jour} />}
         {/* La mission reste la première chose à faire ; les tâches de projet suivent. */}
         {taches.length > 0 && <TachesDuJour taches={taches} jour={jour} titre={aFaire.length ? "Tes tâches de projet" : "À faire maintenant"} />}
         {rendezVous.length > 0 && <RendezVous liste={rendezVous} />}
         {/* La mission du jour passe avant le rattrapage, sauf après une longue absence. */}
-        {rattrapages.filter((r) => !r.absence).map((r) => <Rattrapage key={r.id} {...r} discret={aFaire.length > 0} />)}
-        {!aFaire.length && prochaine && (
+        {!retour && rattrapages.filter((r) => !r.absence).map((r) => <Rattrapage key={r.id} {...r} discret={aFaire.length > 0} />)}
+        {!aFaire.length && prochaine && !retour && (
           <section className="carte flex flex-col gap-3">
             <div><p className="text-sm text-doux">Prochaine mission, {dire(prochaine.date)}</p><h2 className="wrap-anywhere">{presenter(prochaine.titre).titre}</h2></div>
             <Link className="btn-bord" href={`/seance/${prochaine.id}`}>Prendre de l'avance</Link>
