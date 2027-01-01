@@ -8,15 +8,28 @@ export type EtatJour = "fait" | "manque" | "joker" | "pause" | "prevu" | "repos"
 export const BONUS_SERIE = 5;
 export const lundi = (j: Jour) => ajouterJours(j, 1 - jourSemaine(j));
 
+const pauseLe = (pauses: Pause[], d: Jour) => pauses.some((p) => p.debut <= d && (!p.fin || d < p.fin));
+/** Les jours prévus et non tenus d'un objectif, hors pauses. Un jour où la personne a avancé n'est jamais manqué. */
+function joursManques({ missions, manques, pauses }: Suivi, faits: Set<Jour>, jour: Jour) {
+  const enRetard = missions.filter((m) => m.date < jour && (!m.faite_date || m.faite_date > m.date)).map((m) => m.date);
+  return [...manques, ...enRetard].filter((d) => d < jour && !faits.has(d) && !pauseLe(pauses, d));
+}
+
 /**
  * Seuls les jours prévus comptent : un repos ou une pause ne casse rien.
  * Le joker est automatique : il protège le premier jour manqué de chaque semaine.
  */
-export function calculerSerie(missions: Mission[], notes: Jour[], pauses: Pause[], jour: Jour) {
-  const enPause = (d: Jour) => pauses.some((p) => p.debut <= d && (!p.fin || d < p.fin));
-  const faits = new Set(missions.flatMap((m) => m.faite_date ?? []));
-  const enRetard = missions.filter((m) => m.date < jour && (!m.faite_date || m.faite_date > m.date)).map((m) => m.date);
-  const manques = [...new Set([...notes, ...enRetard])].filter((d) => d < jour && !faits.has(d) && !enPause(d)).sort();
+export const calculerSerie = (missions: Mission[], manques: Jour[], pauses: Pause[], jour: Jour) => serieDeTous([{ missions, manques, pauses }], jour);
+
+export type Suivi = { missions: Mission[]; manques: Jour[]; pauses: Pause[] };
+/**
+ * La même règle pour plusieurs objectifs ensemble : avancer sur un seul suffit pour que la journée compte.
+ * Chaque objectif garde ses propres pauses.
+ */
+export function serieDeTous(suivis: Suivi[], jour: Jour) {
+  const missions = suivis.flatMap((s) => s.missions), faits = new Set(missions.flatMap((m) => m.faite_date ?? []));
+  const lus = suivis.map((s) => joursManques(s, faits, jour)), enPause = (d: Jour) => suivis.length > 0 && suivis.every((s) => pauseLe(s.pauses, d));
+  const manques = [...new Set(lus.flat())].sort();
   const jokers = new Set<Jour>(), semaines = new Set<Jour>();
   for (const d of manques) if (!semaines.has(lundi(d))) { semaines.add(lundi(d)); jokers.add(d); }
   const ruptures = manques.filter((d) => !jokers.has(d));
@@ -28,7 +41,7 @@ export function calculerSerie(missions: Mission[], notes: Jour[], pauses: Pause[
     record = Math.max(record, serie);
   }
   if (r < ruptures.length) serie = 0;
-  const prevus = new Set(missions.filter((m) => m.statut === "a_faire" && m.date >= jour).map((m) => m.date)), perdus = new Set(ruptures);
+  const prevus = new Set(suivis.flatMap((s) => s.missions.filter((m) => m.statut === "a_faire" && m.date >= jour && !pauseLe(s.pauses, m.date)).map((m) => m.date))), perdus = new Set(ruptures);
   const etat = (d: Jour): EtatJour => faits.has(d) ? "fait" : jokers.has(d) ? "joker" : perdus.has(d) ? "manque" : enPause(d) ? "pause" : prevus.has(d) ? "prevu" : "repos";
   return { serie, record, bonus, jokerUtilise: semaines.has(lundi(jour)), etat };
 }

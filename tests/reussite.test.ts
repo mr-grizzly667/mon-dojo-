@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ideesParEtape, nettoyerActions } from "@/domain/objectif/idees";
+import { calculerSerie, serieDeTous } from "@/domain/progression/evolution";
 import { calculerReussite, estDemain } from "@/domain/progression/reussite";
 
 const m = (id: string, step_id: string, date: string, faite = false, minutes = 30) => ({ id, step_id, date, faite_date: faite ? date : null, minutes, statut: faite ? "faite" as const : "a_faire" as const });
@@ -22,6 +23,30 @@ describe("ce qu'une mission a changé", () => {
     expect(calculerReussite({ ...base, etapes: etapes(), missions: l, mission: "3" }).nouvelle).toBe(false);
   });
   it("dit « demain » seulement pour demain", () => { expect([estDemain("2027-01-06", "2027-01-05"), estDemain("2027-01-07", "2027-01-05")]).toEqual([true, false]); });
+});
+
+describe("série de la personne, tous objectifs réunis", () => {
+  const jour = "2027-01-15", jours = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => `2027-01-${String(de + i).padStart(2, "0")}`);
+  const suivi = (l: ReturnType<typeof m>[], x = {}) => ({ missions: l, manques: [] as string[], pauses: [] as { debut: string; fin: string | null }[], ...x });
+  const regulier = suivi(jours(4, 14).map((d, i) => m(`r${i}`, "a", d, true)));
+  it("un nouvel objectif n'efface pas la régularité déjà gagnée", () => {
+    const neuf = suivi([m("n", "a", jour)]); expect(calculerSerie(neuf.missions, [], [], jour).serie).toBe(0); expect(serieDeTous([neuf, regulier], jour).serie).toBe(11);
+    const r = calculerReussite({ ...base, jour, etapes: etapes(), missions: [m("n", "a", jour, true)], mission: "n", autres: [regulier] }); expect(r.serie).toEqual({ avant: 11, apres: 12 });
+  });
+  it("avancer sur un seul objectif suffit, mais ne rien faire deux jours prévus casse la série", () => {
+    const laisse = suivi(jours(4, 14).map((d, i) => m(`l${i}`, "a", d))); expect(serieDeTous([regulier, laisse], jour).serie).toBe(11);
+    const trou = suivi(jours(4, 14).map((d, i) => m(`t${i}`, "a", d, i < 8))); expect(serieDeTous([trou, laisse], jour).serie).toBe(0);
+  });
+  it("la pause d'un objectif ne cache pas les jours manqués d'un autre", () => {
+    const pause = suivi(jours(4, 14).map((d, i) => m(`p${i}`, "a", d, i < 2)), { pauses: [{ debut: "2027-01-06", fin: null }] }); expect(serieDeTous([pause], jour).serie).toBe(2);
+    expect(serieDeTous([pause, suivi([m("x", "a", "2027-01-11"), m("y", "a", "2027-01-12")])], jour).serie).toBe(0);
+  });
+  it("un objectif fini ne cache pas la mission du jour", () => {
+    const fini = suivi([m("f", "a", "2027-01-05", true)], { pauses: [{ debut: "2027-01-06", fin: null }] }), prevu = suivi([m("n", "a", jour)]);
+    expect(serieDeTous([fini, prevu], jour).etat(jour)).toBe("prevu"); expect(serieDeTous([fini], jour).etat(jour)).toBe("pause");
+    expect(serieDeTous([suivi([m("n", "a", jour)], { pauses: fini.pauses }), regulier], jour).etat(jour)).toBe("repos");
+  });
+  it("sans objectif, pas de série", () => { expect(serieDeTous([], jour)).toMatchObject({ serie: 0, record: 0 }); });
 });
 
 describe("idées d'actions", () => {

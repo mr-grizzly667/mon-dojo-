@@ -108,6 +108,19 @@ export async function historique(id: string) {
   return { manques: manques.map((m) => m.date), pauses: lu<Pause[]>(pauses), defis };
 }
 
+/** De quoi calculer la série de la personne, tous objectifs réunis, même finis : un objectif atteint ne fait pas perdre sa régularité. */
+export const suivis = cache(async () => {
+  const { sb } = await moi(), ids = (await objectifs()).map((o) => o.id);
+  if (!ids.length) return [];
+  const [missions, manques, pauses] = await Promise.all([
+    toutes<Pick<Mission, "goal_id" | "date" | "faite_date" | "minutes" | "statut">>((de, a) => sb.from("missions").select("goal_id,date,faite_date,minutes,statut").in("goal_id", ids).order("id").range(de, a)),
+    toutes<{ goal_id: string; date: string }>((de, a) => sb.from("missed_days").select("goal_id,date").in("goal_id", ids).order("goal_id").order("date").range(de, a)),
+    sb.from("goal_pauses").select("goal_id,debut,fin").in("goal_id", ids),
+  ]);
+  const p = lu<(Pause & { goal_id: string })[]>(pauses);
+  return ids.map((id) => ({ id, missions: missions.filter((m) => m.goal_id === id), manques: manques.filter((m) => m.goal_id === id).map((m) => m.date), pauses: p.filter((x) => x.goal_id === id) }));
+});
+
 /** Mode Extrême : le bonus déjà gagné pour cette mission, et les défis encore possibles aujourd'hui. */
 export async function defiDeLaMission(id: string) {
   const { sb } = await moi();

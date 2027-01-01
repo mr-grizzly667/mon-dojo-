@@ -228,3 +228,10 @@ test("régler une heure de rappel prépare aussi l'appareil ; sinon l'app dit ce
   await iphone.getByLabel("Heure du rappel").fill("09:00"); await iphone.getByRole("button", { name: "Changer" }).click(); await expect(iphone.getByText(/Ton heure est gardée, mais rien ne peut encore arriver/)).toBeVisible();
   expect(erreurs).toEqual([]);
 });
+
+test("la série compte tous les objectifs : en commencer un nouveau ne remet pas le compteur à zéro", async ({ page }) => {
+  const erreurs = surveiller(page); await entrer(page, "awa"); await page.goto("/");
+  await expect(page.getByRole("heading", { name: "jours actifs de suite" })).toBeVisible(); await expect(page.getByText("Ta série commence ici")).toHaveCount(0);
+  const n = Number(await page.getByRole("region", { name: "Ton élan" }).getByText(/^\d+$/).first().innerText()); expect(n).toBeGreaterThan(20);
+  expect(erreurs).toEqual([]);
+});

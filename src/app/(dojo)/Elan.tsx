@@ -3,15 +3,15 @@ import { nomCeinture } from "@/components/Ceinture";
 import { Couleurs } from "@/components/Couleurs";
 import { VersCeinture } from "@/components/Parcours";
 import { calculerCeinture, detaillerCeintures } from "@/domain/progression/ceintures";
-import { calculerEvolution } from "@/domain/progression/evolution";
-import { historique, objectif } from "@/server/lecture";
+import { serieDeTous } from "@/domain/progression/evolution";
+import { objectif, suivis } from "@/server/lecture";
 import { moi } from "@/server/supabase";
 
-/** Ce que la personne construit jour après jour : sa série et sa prochaine ceinture. Uniquement de vrais chiffres. */
+/** Ce que la personne construit jour après jour : sa série, tous objectifs réunis, et la prochaine ceinture de celui-ci. Uniquement de vrais chiffres. */
 export async function Elan({ id }: { id: string }) {
-  const [{ jour }, o, h] = await Promise.all([moi(), objectif(id), historique(id)]);
+  const [{ jour }, o, tous] = await Promise.all([moi(), objectif(id), suivis()]);
   if (!o) return null;
-  const e = calculerEvolution({ ...o, ...h, jour }), c = calculerCeinture(o.etapes, o.missions, o.ceintures.at(-1)?.niveau);
+  const e = serieDeTous(tous, jour), c = calculerCeinture(o.etapes, o.missions, o.ceintures.at(-1)?.niveau);
   const etat = e.etat(jour);
   return (
     <section className="carte arrive flex flex-col gap-5" aria-label="Ton élan">

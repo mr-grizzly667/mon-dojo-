@@ -64,7 +64,7 @@ export default async function Evolution({ searchParams }: { searchParams: Promis
 
       </div><div className="flex min-w-0 flex-col gap-4">
       <dl className="grid grid-cols-2 gap-3">
-        {[[e.serie, e.serie > 1 ? "jours actifs de suite" : "jour actif de suite", `Record : ${e.record}`], [`${e.pct}\u00a0%`, "du programme", `${duree(e.fait)} sur ${duree(e.prevu)}`],
+        {[[e.serie, e.serie > 1 ? "jours actifs de suite" : "jour actif de suite", tous.length > 1 ? `Sur cet objectif. Record : ${e.record}` : `Record : ${e.record}`], [`${e.pct}\u00a0%`, "du programme", `${duree(e.fait)} sur ${duree(e.prevu)}`],
           [duree(e.travail), "de travail réel", `Missions : ${e.faites}`], [e.xp, "points (XP)", `Dont régularité : ${e.bonus}${e.extreme ? `, Mode Extrême : ${e.extreme}` : ""}`]].map(([v, nom, detail]) => (
           <div key={nom} className="carte flex flex-col"><dt className="order-2">{nom}<span className="block text-sm text-doux">{detail}</span></dt><dd className="text-2xl font-extrabold tracking-tight">{v}</dd></div>))}
       </dl>
