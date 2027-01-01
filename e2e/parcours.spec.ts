@@ -14,6 +14,10 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   // Des actions concrètes : une idée touchée, une autre écrite. La première devient la première mission.
   await page.getByRole("button", { name: /Séance facile/ }).click(); await page.getByRole("textbox", { name: "Action 2, étape 1" }).fill("Marcher puis courir 10 minutes"); await controler(page, "actions");
   await suivant.click(); await expect(page.getByLabel("Première mission")).toHaveValue("Séance facile, à un rythme où je peux parler");
+  // Le chemin se lit d'un coup d'œil ; les réglages s'ouvrent à la demande, et s'ouvrent seuls si l'un d'eux est refusé.
+  const etape = page.getByLabel("Étape 1", { exact: true }); await expect(etape).toBeHidden(); await expect(page.getByText("Ceinture noire")).toBeVisible(); await controler(page, "voici ton chemin");
+  await page.getByText("Modifier les étapes").click(); const nom = await etape.inputValue(); await etape.fill(""); await page.getByText("Modifier les étapes").click(); await expect(etape).toBeHidden();
+  await page.getByRole("button", { name: "Valider et commencer" }).click(); await expect(page.getByText("Donne un titre à chaque étape.")).toBeVisible(); await expect(etape).toBeVisible(); await controler(page, "chemin refusé"); await etape.fill(nom);
   await page.getByRole("button", { name: "Valider et commencer" }).click();
   await page.waitForURL((u) => u.pathname !== "/demarrage");
   // La première page : une mission, un bouton, et la fête quand elle est faite.
@@ -178,4 +182,13 @@ test("fin de mission : la ceinture avance, puis un rappel se règle en deux touc
   await heure.fill("07:15"); await page.getByRole("button", { name: "Me rappeler" }).click(); await expect(page.getByText(/Je te préviens à 07 h 15/)).toBeVisible();
   await page.goto("/rappels"); await expect(page.getByLabel("Heure du rappel")).toHaveValue("07:15");
   expect(erreurs).toEqual([]);
+});
+
+test("l'inscription reprend le fuseau horaire du téléphone, et il reste modifiable", async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ baseURL, timezoneId: "America/Toronto" })).newPage(), erreurs = surveiller(page);
+  await page.goto("/inscription"); await expect(page.getByText(/téléphone \(Toronto\)/)).toBeVisible(); await expect(page.getByLabel("Fuseau horaire")).toBeHidden();
+  await page.getByText("Changer", { exact: true }).click(); await expect(page.getByLabel("Fuseau horaire")).toHaveValue("America/Toronto"); await controler(page, "fuseau ouvert");
+  await sInscrire(page, "Lea"); await page.waitForURL("**/demarrage");
+  await page.goto("/profil"); await expect(page.getByLabel("Fuseau horaire")).toHaveValue("America/Toronto");
+  expect(erreurs).toEqual([]); await page.context().close();
 });

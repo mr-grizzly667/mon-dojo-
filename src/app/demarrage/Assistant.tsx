@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ActionsEtape } from "@/components/ActionsEtape";
+import { Noeud } from "@/components/BarreCeinture";
+import { nomCeinture } from "@/components/Ceinture";
 import { ChoixApparence, ChoixRythme } from "@/components/ChampsObjectif";
 import { EditeurEtapes, type EtapeSaisie } from "@/components/EditeurEtapes";
 import { MotDuSensei } from "@/components/Kaze";
@@ -12,6 +14,7 @@ import { ideesParEtape, nettoyerActions } from "@/domain/objectif/idees";
 import { estMesurable, estVague, suggererModele } from "@/domain/objectif/precision";
 import { SUIVIS, type Creation } from "@/domain/objectif/schema";
 import { faisabilite } from "@/domain/planification/faisabilite";
+import { niveauEtape } from "@/domain/progression/ceintures";
 import { creerObjectif } from "@/server/actions";
 import type { Modele } from "@/server/types";
 
@@ -29,6 +32,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
   const [d, setD] = useState(VIDE);
   const [page, setPage] = useState(0);
   const [erreur, setErreur] = useState<string>();
+  const [ouvert, setOuvert] = useState(false); // les réglages, si l'un d'eux est refusé
   const [occupe, demarrer] = useTransition();
   const titre = useRef<HTMLHeadingElement>(null);
   const maj = (m: Partial<Saisie>) => { setErreur(undefined); setD((x) => ({ ...x, ...m })); };
@@ -83,7 +87,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       const { pret: _, auto: __, ...o } = d;
       effacerBrouillons(); // la réussite quitte la page
       const r = await creerObjectif({ ...o, etapes: o.etapes.map(({ titre, critere, taches }) => ({ titre, critere, taches: nettoyerActions(taches) })) });
-      if (r?.erreur) { setErreur(r.erreur); garderBrouillon(qui, BROUILLON.objectif, { d, page }); }
+      if (r?.erreur) { setErreur(r.erreur); setOuvert(true); garderBrouillon(qui, BROUILLON.objectif, { d, page }); }
     });
   }
 
@@ -162,7 +166,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       </>}
 
       {page === 7 && d.pret && <>
-        <p>Tout est modifiable. Rien n'est enregistré avant ta validation.</p>
+        <p>C'est prêt. Relis, change ce que tu veux, puis lance-toi.</p>
         {f && !f.ok && (
           <section className="carte flex flex-col gap-3 border-2 border-vent">
             <h2>Le temps risque de manquer</h2>
@@ -178,9 +182,17 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
           <label><span className="sr-only">Première mission</span><textarea className="champ" rows={2} maxLength={200} value={d.premiere.titre} onChange={(e) => maj({ premiere: { ...d.premiere, titre: e.target.value } })} /></label>
           <p>{d.premiere.minutes} minutes, pas une de plus.</p>
         </section>
-        <h2>Tes étapes</h2>
-        <EditeurEtapes etapes={d.etapes} changer={(etapes) => maj({ etapes })} />
-        <h2>Ton objectif</h2>
+        <section className="carte"><h2>Tes étapes</h2>
+          <ol className="mt-3 flex flex-col gap-4">{d.etapes.map((e, i) => { const n = niveauEtape(i + 1, d.etapes.length); return (
+            <li key={i} className="flex items-center gap-4"><Noeud niveau={n} className="w-12 shrink-0" />
+              <div className="min-w-0 wrap-anywhere"><p className="text-sm text-doux">{nomCeinture(n)}</p><p className="font-semibold">{e.titre || `Étape ${i + 1}`}</p>{e.critere && <p className="text-sm text-doux">{e.critere}</p>}</div></li>); })}</ol>
+          <details open={ouvert || undefined} className="mt-3 border-t border-trait pt-2"><summary className="min-h-11 content-center font-semibold text-vent">Modifier les étapes</summary>
+            <div className="mt-3"><EditeurEtapes etapes={d.etapes} changer={(etapes) => maj({ etapes })} /></div></details>
+        </section>
+        <section className="carte"><h2>Ton objectif</h2>
+          <p className="mt-3 flex items-center gap-4"><span aria-hidden="true" className="w-12 shrink-0 text-center text-3xl">{d.icone}</span><span className="min-w-0 wrap-anywhere"><strong className="block">{d.nom}</strong>
+            <span className="text-sm text-doux">{duree(d.minutes)} par jour, {d.jours.length} {d.jours.length > 1 ? "jours" : "jour"} par semaine · {d.date_cible ? `pour le ${dire(d.date_cible, true)}` : "sans date"}</span></span></p>
+          <details open={ouvert || undefined} className="mt-3 border-t border-trait pt-2"><summary className="min-h-11 content-center font-semibold text-vent">Modifier l'objectif</summary><div className="mt-3 flex flex-col gap-5">
         <label><span className="etiquette">Nom</span><input className="champ" maxLength={120} value={d.nom} onChange={(e) => maj({ nom: e.target.value })} /></label>
         <ChoixApparence icone={d.icone} couleur={d.couleur} changer={maj} />
         <fieldset><legend className="etiquette">Comment suivre tes progrès ?</legend>
@@ -193,6 +205,8 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         <label><span className="etiquette">Temps total nécessaire, en heures (facultatif)</span>
           <input className="champ" type="number" inputMode="numeric" min={1} value={d.heures_estimees ?? ""} onChange={(e) => maj({ heures_estimees: Number(e.target.value) || null })} />
           <span className="mt-1 block text-sm text-doux">C'est une estimation. Elle sert à vérifier que ta date est réaliste.</span></label>
+          </div></details></section>
+        <p className="text-center text-sm text-doux">Rien n'est enregistré avant ta validation.</p>
       </>}
 
       <div className="mt-auto flex flex-col gap-3">
