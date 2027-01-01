@@ -22,6 +22,7 @@ import { MissionsDuJour, MissionVedette, MoinsDeTemps, Rattrapage, Retrouvailles
 import { ResumeCibles, RendezVous } from "./Productivite";
 import { ConseilsDuJour } from "./Conseils";
 import { ResumeProjets, TachesDuJour } from "./Projets";
+import { Suite } from "./Suite";
 import { CadranDuJour, Semaine } from "./Tableau";
 
 export default async function Aujourdhui() {
@@ -103,6 +104,7 @@ export default async function Aujourdhui() {
         <div className="flex min-w-0 flex-col gap-4">
           {actifs.length > 0 && <Suspense fallback={<div className="carte h-52 animate-pulse" />}><Elan id={(aFaire[0] ?? faites[0])?.goal_id ?? actifs[0].id} /></Suspense>}
           {!aFaire.length && actifs.length > 0 && <Semaine jours={jours} aujourdhui={jour} />}
+          <Suite nom={[projets.projets > 0 && "mes projets", mesCibles.length > 0 && "mes cibles", actifs.length > 1 && "mes ceintures"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") || null}>
           {projets.projets > 0 && <ResumeProjets t={projets} fuseau={profil.fuseau} noms={noms} />}
           {/* Arrive après le reste : ce calcul ne ralentit pas l'accueil. */}
           {projets.actifs > 0 && <Suspense><ConseilsDuJour /></Suspense>}
@@ -115,6 +117,7 @@ export default async function Aujourdhui() {
                 <span className="h-3 w-10 shrink-0 rounded-sm border border-doux" style={{ background: c.couleur }} aria-hidden="true" />
                 <span className="min-w-0 flex-1"><span className="line-clamp-1 font-semibold">{o.nom}</span><span className="block text-sm text-doux">Ceinture {c.nom}</span></span><span aria-hidden="true" className="text-doux">→</span></Link></li>;
             })}</ul></section>}
+          </Suite>
         </div>
       )}
     </div>

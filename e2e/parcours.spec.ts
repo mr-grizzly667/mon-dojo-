@@ -235,3 +235,28 @@ test("la série compte tous les objectifs : en commencer un nouveau ne remet pas
   const n = Number(await page.getByRole("region", { name: "Ton élan" }).getByText(/^\d+$/).first().innerText()); expect(n).toBeGreaterThan(20);
   expect(erreurs).toEqual([]);
 });
+
+test("dire « difficile » en fin de séance allège la prochaine mission, seulement si on accepte", async ({ page, isMobile }) => {
+  const erreurs = surveiller(page); await sInscrire(page, "Rama"); await page.waitForURL("**/demarrage");
+  const suivant = page.getByRole("button", { name: /^Continuer/ });
+  for (const [i, x] of ["Lire davantage", "Pour le plaisir", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await page.getByRole("textbox", { name: /\?/ }).fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await tousLesJours(page); await suivant.click();
+  await page.getByRole("button", { name: /Lire davantage/ }).click(); await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");
+  const gong = page.getByRole("button", { name: /Gong à la fin/ }); await gong.scrollIntoViewIfNeeded(); await gong.click({ timeout: 3000 }); await expect(gong).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "J'ai terminé" }).click(); await page.getByText("Difficile", { exact: true }).click(); await expect(page.getByRole("radio", { name: "Difficile" })).toBeChecked(); await controler(page, "fin de séance");
+  await page.getByRole("button", { name: "Enregistrer" }).click(); const regler = page.getByRole("button", { name: /^Passer de/ }); await expect(regler).toBeVisible(); await controler(page, "réglage proposé");
+  const [avant, apres] = (await regler.innerText()).match(/\d+/g)!.map(Number); expect(apres).toBeLessThan(avant);
+  await regler.click(); await expect(page.getByText(`durera ${apres}`, { exact: false })).toBeVisible();
+  // Relu depuis la base. Sur ordinateur, la vue du mois garde les durées hors de l'écran.
+  await page.goto("/calendrier"); await expect(page.getByRole("listitem", { includeHidden: true }).filter({ hasText: "Lire au calme" }).filter({ hasText: new RegExp(`${apres}.min`) }).first()).toBeAttached();
+  if (isMobile) { await page.goto("/"); await expect(page.getByRole("button", { name: /^Voir mes/ })).toHaveCount(0); }
+  expect(erreurs).toEqual([]);
+});
+
+test("l'accueil d'une personne active reste court sur téléphone, et rien ne disparaît", async ({ page }) => {
+  await entrer(page, "awa"); await page.goto("/"); const grand = page.viewportSize()!.width >= 1024, projets = page.getByRole("heading", { name: "Mes projets" }), voir = page.getByRole("button", { name: "Voir mes projets et mes ceintures" });
+  if (grand) { await expect(projets).toBeVisible(); await expect(voir).toBeHidden(); return; }
+  await expect(voir).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollHeight), "hauteur de l'accueil").toBeLessThan(2600);
+  await expect(projets).toBeHidden(); await voir.click(); await expect(projets).toBeVisible(); await expect(page.getByRole("heading", { name: "Mes ceintures" })).toBeVisible(); await controler(page, "accueil déplié");
+});

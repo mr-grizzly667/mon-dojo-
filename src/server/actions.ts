@@ -348,6 +348,16 @@ export async function reprendreDoucement(goalId: string, autres: string[] = []):
   return souci ? { erreur: souci } : { mission: data };
 }
 
+/** Change seulement la durée d'une mission à venir. */
+export async function reglerDuree(id: string, minutes: number): Promise<Retour> {
+  if (!uuid.safeParse(id).success || !z.number().int().min(5).max(120).safeParse(minutes).success) return { erreur: RATE };
+  const { sb } = await moi();
+  const { data, error } = await sb.from("missions").update({ minutes }).eq("id", id).eq("statut", "a_faire").select("id");
+  if (error || !data?.length) return { erreur: error ? traduire(error) : "Cette mission a changé. Recharge la page." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function modifierMission(id: string, donnees: { titre: string; minutes: number; date: string }): Promise<Retour> {
   const r = z.object({
     titre: z.string().trim().min(1, "Donne un titre à la mission.").max(500, "Ce titre est trop long."),

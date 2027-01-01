@@ -7,12 +7,11 @@ import { afficherTemps, useChrono } from "@/components/useChrono";
 import { duree } from "@/domain/dates";
 import { defiPossible } from "@/domain/motivation/defi";
 import { guider, tempsEnCours } from "@/domain/motivation/guide";
+import { RESSENTIS } from "@/domain/motivation/ressenti";
 import { annulerMission, modifierMission } from "@/server/actions";
 import type { Mission } from "@/server/types";
 import { Bravo } from "../Bravo";
 import { EcranDefi, ProposerDefi, useDefi } from "./ModeExtreme";
-
-const NIVEAUX = ["Très facile", "Facile", "Moyen", "Difficile", "Très difficile"];
 
 export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, note: noteInitiale, jour, faites, suivantes }: { mission: Mission; titre: string; defi: { bonus: number; restants: number }; unite: string | null; icone: string; modifier: boolean; note: string; jour: string; faites: number; suivantes: { id: string; titre: string; minutes: number }[] }) {
   const cible = m.minutes * 60, { s, ecoule, enMarche, son, basculer, arreter, poser, effacer, changerSon } = useChrono(`minuteur-${m.id}`, cible);
@@ -27,7 +26,7 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
   const [erreur, setErreur] = useState<string>();
   const [occupe, demarrer] = useTransition();
 
-  if (bravo) return <Bravo mission={m.id} points={m.minutes + bonus} extreme={bonus > 0} {...bravo} />;
+  if (bravo) return <Bravo mission={m.id} points={m.minutes + bonus} extreme={bonus > 0} note={difficulte} {...bravo} />;
 
   if (attente && m.statut !== "faite") return <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
 
@@ -64,8 +63,8 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
       <label><span className="etiquette">Temps passé, en minutes</span><input className="champ" type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={(e) => setMinutes(Math.round(Number(e.target.value)))} /></label>
       {m.quantite && <label><span className="etiquette">Quantité faite ({unite})</span><input className="champ" type="number" inputMode="decimal" min={0} value={quantite ?? ""} onChange={(e) => setQuantite(e.target.value === "" ? null : Number(e.target.value))} /></label>}
       <fieldset><legend className="etiquette">C'était comment ?</legend>
-        <div className="grid grid-cols-5 gap-2">{NIVEAUX.map((n, i) => <label key={n} className="choix min-h-14 text-lg"><input type="radio" name="difficulte" className="sr-only" aria-label={n} checked={difficulte === i + 1} onChange={() => setDifficulte(i + 1)} />{i + 1}</label>)}</div>
-        <p className="mt-1.5 flex justify-between text-sm text-doux" aria-hidden="true">{difficulte ? <span className="mx-auto font-semibold text-encre">{NIVEAUX[difficulte - 1]}</span> : <><span>{NIVEAUX[0]}</span><span>{NIVEAUX[4]}</span></>}</p></fieldset>
+        <div className="grid grid-cols-3 gap-2">{RESSENTIS.map((x) => <label key={x.note} className="choix min-h-14 px-1"><input type="radio" name="difficulte" className="sr-only" checked={difficulte === x.note} onChange={() => setDifficulte(x.note)} />{x.nom}</label>)}</div>
+        <p className="mt-1.5 text-sm text-doux">Ta réponse sert à régler la prochaine mission.</p></fieldset>
       <label><span className="etiquette">Ce que j'ai appris (facultatif)</span><textarea className="champ" rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <Message retour={{ erreur }} />
       <button className="btn" disabled={occupe} onClick={enregistrer}>{occupe ? "Un instant…" : "Enregistrer"}</button>
@@ -87,11 +86,11 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
           return <li key={i} aria-current={actif ? "step" : undefined} className={`flex items-baseline gap-3 rounded-2xl px-3 py-1.5 ${actif ? "bg-teinte font-bold" : passe ? "text-doux" : ""}`}>
             <span className="w-14 shrink-0 text-sm font-bold whitespace-nowrap">{passe ? <>✓<span className="sr-only"> passé</span></> : duree(t.minutes)}</span><span>{t.texte}</span></li>;
         })}</ol>
-        <button className="btn-texte" aria-pressed={son} onClick={changerSon}>Gong à la fin : {son ? "oui" : "non"}</button>
       </div>
       {/* Le bouton utile reste toujours sous le pouce. */}
       <button className={s >= cible ? "btn-bord" : "btn sticky bottom-4 z-10 min-h-16 text-lg"} onClick={basculer}>{enMarche ? "Faire une pause" : s ? "Reprendre" : "Lancer le minuteur"}</button>
       <button className={s >= cible ? "btn sticky bottom-4 z-10 min-h-16 text-lg" : "btn-bord"} onClick={terminer}>J'ai terminé</button>
+      <button className="btn-texte" aria-pressed={son} onClick={changerSon}>Gong à la fin : {son ? "oui" : "non"}</button>
       {!enMarche && s < cible && !bonus && defiPossible(m.minutes) && <ProposerDefi mission={m.id} minutes={m.minutes} restants={d.restants} lancer={(x) => { arreter(); extreme.lancer(x); }} />}
       {!enMarche && <ModifierMission mission={m} jour={jour} ouvert={modifier} />}
     </>
