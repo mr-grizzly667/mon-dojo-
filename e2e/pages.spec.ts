@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { controler, entrer, surveiller } from "./aides";
 
 const PUBLIQUES = ["/bienvenue", "/tarifs", "/questions", "/contact", "/conditions", "/confidentialite", "/inscription", "/connexion", "/mot-de-passe", "/adresse-inconnue"];
@@ -66,3 +67,20 @@ for (const calme of [false, true]) {
     expect(erreurs).toEqual([]);
   });
 }
+
+/** Part de rouge vif dans le haut de l'écran : le torii est vraiment dessiné, pas seulement présent dans la page. */
+async function rouge(page: Page) {
+  const { data, info } = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const fin = Math.floor(info.height * .52) * info.width * 3; let n = 0;
+  for (let i = 0; i < fin; i += 3) if (data[i] > 90 && data[i] > 2.2 * data[i + 1] && data[i] > 1.8 * data[i + 2]) n++;
+  return (n / (fin / 3)) * 100;
+}
+test("bienvenue : le torii est dessiné à l'arrivée et pendant la traversée", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/bienvenue"); await page.waitForTimeout(1500);
+  const vu: number[] = [];
+  for (const x of [0, .3, .55, 0]) { await page.evaluate((x) => scrollTo(0, innerHeight * x), x); await page.waitForTimeout(500); vu.push(await rouge(page)); }
+  const note = vu.map((v) => v.toFixed(2)).join(" ");
+  const essais = await page.evaluate(async () => { const i = document.querySelector<HTMLImageElement>(".film .torii")!, r: string[] = []; for (const [nom, source] of [["image", async () => i], ["bitmap", async () => createImageBitmap(i)]] as const) { try { const c = document.createElement("canvas"); c.width = 190; c.height = 350; const x = c.getContext("2d")!; x.drawImage(await source(), 0, 0, 190, 350); r.push(nom + " " + x.getImageData(69, 35, 1, 1).data.join(",")); } catch (e) { r.push(nom + " " + e); } } return r.join(" ; "); });
+  expect(Math.min(...vu), `rouge à l'écran : ${note} | ${essais}`).toBeGreaterThan(.3);
+});

@@ -12,6 +12,8 @@ export default defineConfig({
     { name: "telephone", use: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } },
     { name: "tablette", use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "ordinateur", use: { ...devices["Desktop Chrome"], ...navigateur, viewport: { width: 1280, height: 800 } } },
+    // Le moteur de Safari, sur GitHub seulement : la page de bienvenue dessine beaucoup, et chaque navigateur a ses surprises.
+    ...(process.env.CI ? [{ name: "iphone", grep: /bienvenue :/, use: { ...devices["iPhone 15"] } }] : []),
   ],
   webServer: { command: "node dev/essai.mjs", url: "http://localhost:3000/tarifs", env: { PROD: "1", VAPID_PRIVATE_KEY: cleEssai() }, reuseExistingServer: false, timeout: 60_000 },
 });

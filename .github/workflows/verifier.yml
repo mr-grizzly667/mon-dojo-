@@ -19,7 +19,7 @@ jobs:
           - { nom: tests 1, commande: npx vitest run --shard=1/2 }
           - { nom: tests 2, commande: npx vitest run --shard=2/2 }
           - { nom: types et construction, commande: npm run build && npm run types }
-          - { nom: parcours, commande: npx playwright install --with-deps chromium && npm run build && npm run parcours }
+          - { nom: parcours, commande: npx playwright install --with-deps chromium webkit && npm run build && npm run parcours }
           - { nom: failles connues, commande: npm audit --omit=dev --audit-level=high }
     name: ${{ matrix.nom }}
     env:
