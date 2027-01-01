@@ -13,7 +13,9 @@ html:has(.film) { background: #050f20; }
 .film .torii.proche { width: calc(var(--h) * .57); height: calc(var(--h) * 1.05); left: calc(50% + var(--h) * -.27265); top: calc(50% + var(--h) * -.436); }
 .film canvas { inset: 0; width: 100%; height: 100%; }
 .film .salle { inset: 0; overflow: hidden; will-change: clip-path, opacity; }
-.film .salle img { width: 100%; height: 100%; max-width: none; object-fit: cover; will-change: transform; }
+.film .salle > div { width: 100%; height: 100%; display: grid; place-items: center; background: radial-gradient(circle at 50% 48%, #3a0a0e, #140405 38%, #000 72%); will-change: transform; }
+.film .salle > div > div { width: min(74vw, 34rem); margin-top: -4vh; will-change: transform, opacity; }
+.film .salle svg { width: 100%; height: auto; }
 .film .reflet { width: calc(var(--h) * .212); height: calc(var(--h) * .254); left: calc(50% - var(--h) * .0925); top: calc(50% + var(--h) * .056); }
 /* On passe sous le torii. Seuls le déplacement et la transparence changent : le téléphone ne redessine rien. */
 .film .lac { transform-origin: 50% 47%; will-change: transform; }

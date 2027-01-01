@@ -1,11 +1,11 @@
-.accueil { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.75rem 1.5rem; border-radius: 2rem; text-align: center; color: #fff; background: #1d1209; }
-.accueil > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(.34); }
+.accueil { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.75rem 1.5rem; border-radius: 2rem; text-align: center; color: #fff; background: radial-gradient(circle at 50% 25%, #3a0a0e, #140405 45%, #000 90%); }
+.accueil > .infini { position: absolute; z-index: -1; top: .9rem; left: 50%; width: 15.5rem; margin-left: -7.75rem; }
 .accueil h1 { color: #fff; }
 .accueil p { max-width: 22rem; text-wrap: balance; }
 /* Le dojo s'ouvre, puis le message arrive ligne par ligne. */
 @media (prefers-reduced-motion: no-preference) {
   .accueil { animation: accueil-portes .9s cubic-bezier(.2, .7, .2, 1) both; }
-  .accueil > :not(img) { animation: accueil-texte .5s ease-out both; }
+  .accueil > * { animation: accueil-texte .5s ease-out both; }
   .accueil > :nth-child(2) { animation-delay: .35s; } .accueil > :nth-child(3) { animation-delay: .5s; } .accueil > :nth-child(4) { animation-delay: .7s; } .accueil > :nth-child(5) { animation-delay: .9s; }
 }
 @keyframes accueil-portes { from { clip-path: inset(0 50% round 2rem); } to { clip-path: inset(0 0 round 2rem); } }

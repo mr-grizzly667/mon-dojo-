@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChoixFuseau } from "@/components/ChoixFuseau";
 import { Champ, Formulaire } from "@/components/Formulaire";
+import { Infini } from "@/components/Infini";
 import { Kaze } from "@/components/Kaze";
 import { PageCompte } from "@/components/PageCompte";
 import { inscrire } from "@/server/compte";
-import dojo from "../bienvenue/dojo.webp";
 import "./accueil.css";
 
 export const metadata: Metadata = { title: "Créer un compte" };
@@ -14,8 +14,7 @@ export const metadata: Metadata = { title: "Créer un compte" };
 function Accueil() {
   return (
     <header className="accueil">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={dojo.src} width={dojo.width} height={dojo.height} alt="" />
+      <Infini className="infini" />
       <Kaze className="size-20" />
       <h1>Bienvenue dans le dojo</h1>
       <p>Ici, on avance un pas à la fois, à son rythme. Votre place est prête sur le tatami.</p>
