@@ -27,7 +27,7 @@ export function Seance({ mission: m, titre, defi: d, unite, icone, modifier, not
   const [erreur, setErreur] = useState<string>();
   const [occupe, demarrer] = useTransition();
 
-  if (bravo) return <Bravo points={m.minutes + bonus} extreme={bonus > 0} {...bravo} />;
+  if (bravo) return <Bravo mission={m.id} points={m.minutes + bonus} extreme={bonus > 0} {...bravo} />;
 
   if (attente && m.statut !== "faite") return <p className="rounded-2xl bg-teinte px-4 py-3 font-semibold">Mission terminée. Bravo ! Elle partira dès le retour du réseau.</p>;
 

@@ -88,7 +88,7 @@
 .kaze .oeil { transform-box: fill-box; transform-origin: center; animation: cligne 5.5s infinite; }
 @keyframes pousse { from { transform: translateX(-100%); } }
 @keyframes appel { 50% { transform: scale(1.1); filter: drop-shadow(0 0 7px var(--vent)); } }
-@keyframes avance { from { width: 0; } }
+@keyframes avance { from { width: var(--de, 0); } }
 @keyframes courant { to { background-position: -200% 0, 0 0; } }
 .avance { animation: avance 1.6s .25s var(--sortie) backwards; }
 /* Un reflet coule sans fin dans la barre, comme le vent. */

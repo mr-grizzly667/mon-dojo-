@@ -1,25 +1,28 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { ActionsEtape } from "@/components/ActionsEtape";
 import { ChoixApparence, ChoixRythme } from "@/components/ChampsObjectif";
 import { EditeurEtapes, type EtapeSaisie } from "@/components/EditeurEtapes";
 import { MotDuSensei } from "@/components/Kaze";
 import { Message } from "@/components/Message";
 import { ajouterJours, dire, duree } from "@/domain/dates";
 import { BROUILLON, effacerBrouillons, garderBrouillon, lireBrouillon } from "@/domain/objectif/brouillon";
+import { ideesParEtape, nettoyerActions } from "@/domain/objectif/idees";
 import { estMesurable, estVague, suggererModele } from "@/domain/objectif/precision";
 import { SUIVIS, type Creation } from "@/domain/objectif/schema";
 import { faisabilite } from "@/domain/planification/faisabilite";
 import { creerObjectif } from "@/server/actions";
 import type { Modele } from "@/server/types";
 
-type Saisie = Omit<Creation, "etapes"> & { etapes: EtapeSaisie[]; pret: boolean };
+type Saisie = Omit<Creation, "etapes"> & { etapes: EtapeSaisie[]; pret: boolean; auto: string };
 
 const VIDE: Saisie = {
   nom: "", raison: "", resultat: "", date_cible: null, jours: [1, 2, 3, 4, 5], minutes: 30, icone: "🎯", couleur: "indigo",
   template_id: null, heures_estimees: null, suivi: "tache", unite: null, quantite_seance: null,
-  premiere: { titre: "", minutes: 10 }, etapes: [], pret: false,
+  premiere: { titre: "", minutes: 10 }, etapes: [], pret: false, auto: "",
 };
+const PREMIERE = "Préparer ce qu'il me faut et faire un premier essai";
 const EXEMPLES = ["Réussir mon examen", "Parler anglais", "Courir 10 km", "Lire 12 livres", "Lancer mon projet"];
 
 export function Assistant({ qui, modeles, jour, premier, complet }: { qui: string; modeles: Modele[]; jour: string; premier: boolean; complet: boolean }) {
@@ -63,24 +66,32 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
     maj({
       etapes, pret: true, template_id: m?.id ?? null, icone: m?.icone ?? "🎯", couleur: m?.couleur ?? "indigo",
       suivi: m?.suivi ?? "tache", unite: m?.unite ?? null, quantite_seance: m?.quantite_seance ?? null, heures_estimees: m?.heures_indicatives ?? null,
-      premiere: { titre: m?.premiere_mission ?? "Préparer ce qu'il me faut et faire un premier essai", minutes: 10 },
+      premiere: { titre: m?.premiere_mission ?? PREMIERE, minutes: 10 }, auto: m ? "" : PREMIERE,
     });
     aller(6);
   }
 
+  function garderActions() {
+    const etapes = d.etapes.map((e) => ({ ...e, taches: nettoyerActions(e.taches) })), action = etapes[0].taches[0] ?? PREMIERE;
+    // Sans modèle, la première mission est la première action, sauf si la personne l'a déjà réécrite.
+    maj({ etapes, ...(d.auto && d.premiere.titre === d.auto ? { premiere: { ...d.premiere, titre: action }, auto: action } : {}) });
+    aller(7);
+  }
+
   function valider() {
     demarrer(async () => {
-      const { pret: _, ...o } = d;
+      const { pret: _, auto: __, ...o } = d;
       effacerBrouillons(); // la réussite quitte la page
-      const r = await creerObjectif({ ...o, etapes: o.etapes.map(({ titre, critere, taches }) => ({ titre, critere, taches })) });
+      const r = await creerObjectif({ ...o, etapes: o.etapes.map(({ titre, critere, taches }) => ({ titre, critere, taches: nettoyerActions(taches) })) });
       if (r?.erreur) { setErreur(r.erreur); garderBrouillon(qui, BROUILLON.objectif, { d, page }); }
     });
   }
 
   const horaire = d.jours.map((j) => ({ jour: j, minutes: d.minutes }));
-  const f = page === 6 && d.date_cible && d.heures_estimees && horaire.length && d.minutes >= 5
+  const f = page === 7 && d.date_cible && d.heures_estimees && horaire.length && d.minutes >= 5
     ? faisabilite({ besoin: d.heures_estimees * 60, horaire, debut: jour, fin: d.date_cible }) : null;
   const conseil = page === 5 ? suggererModele(`${d.nom} ${d.resultat}`, modeles) : null;
+  const idees = page === 6 ? ideesParEtape(`${d.nom} ${d.resultat}`, modeles, d.template_id, d.etapes.length) : [];
   const tries = conseil ? [conseil, ...modeles.filter((m) => m !== conseil)] : modeles;
 
   return (
@@ -96,7 +107,7 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
         </div>
       )}
       <h1 ref={titre} tabIndex={-1} id="question" className="outline-none">
-        {["Quel objectif veux\u2011tu atteindre\u00a0?", "Pourquoi est-ce important pour toi\u00a0?", "Comment sauras-tu que tu as réussi\u00a0?", "Pour quelle date\u00a0?", "Combien de temps par jour, et quels jours\u00a0?", "As-tu déjà un programme\u00a0?", "Voici ton chemin"][page]}
+        {["Quel objectif veux\u2011tu atteindre\u00a0?", "Pourquoi est-ce important pour toi\u00a0?", "Comment sauras-tu que tu as réussi\u00a0?", "Pour quelle date\u00a0?", "Combien de temps par jour, et quels jours\u00a0?", "As-tu déjà un programme\u00a0?", "Que vas-tu faire, concrètement\u00a0?", "Voici ton chemin"][page]}
       </h1>
 
       {page === 0 && <>
@@ -142,6 +153,15 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       </>}
 
       {page === 6 && d.pret && <>
+        <p>Écris de petites actions, que tu peux finir en {duree(d.minutes)}. Chaque jour, l'app t'en donne une.</p>
+        {d.etapes.map((e, i) => {
+          const n = nettoyerActions(e.taches).length, champ = <ActionsEtape nom={`étape ${i + 1}`} taches={e.taches} idees={idees[i]} changer={(taches) => maj({ etapes: d.etapes.map((x, k) => (k === i ? { ...x, taches } : x)) })} />;
+          return i ? <details key={i} className="carte"><summary className="min-h-11 content-center font-bold wrap-anywhere">Étape {i + 1} : {e.titre} <span className="font-normal text-doux">· {n ? `${n} ${n > 1 ? "actions" : "action"}` : "à remplir maintenant ou plus tard"}</span></summary><div className="mt-3">{champ}</div></details>
+            : <section key={i} className="carte flex flex-col gap-3"><h2 className="wrap-anywhere">Étape 1 : {e.titre}</h2>{champ}</section>;
+        })}
+      </>}
+
+      {page === 7 && d.pret && <>
         <p>Tout est modifiable. Rien n'est enregistré avant ta validation.</p>
         {f && !f.ok && (
           <section className="carte flex flex-col gap-3 border-2 border-vent">
@@ -178,7 +198,8 @@ export function Assistant({ qui, modeles, jour, premier, complet }: { qui: strin
       <div className="mt-auto flex flex-col gap-3">
         <Message retour={{ erreur }} />
         {page < 5 && <button className="btn" onClick={suivant}>{page === 3 && !d.date_cible ? "Continuer sans date" : "Continuer"}</button>}
-        {page === 6 && <button className="btn" disabled={occupe} onClick={valider}>{occupe ? "Un instant…" : "Valider et commencer"}</button>}
+        {page === 6 && <button className="btn" onClick={garderActions}>{d.etapes[0]?.taches.some((t) => t.trim()) ? "Continuer" : "Continuer sans actions"}</button>}
+        {page === 7 && <button className="btn" disabled={occupe} onClick={valider}>{occupe ? "Un instant…" : "Valider et commencer"}</button>}
       </div>
     </main>
   );

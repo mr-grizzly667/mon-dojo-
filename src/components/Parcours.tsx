@@ -1,38 +1,20 @@
 import Link from "next/link";
-import { Kaze } from "@/components/Kaze";
+import { BarreCeinture, Noeud } from "@/components/BarreCeinture";
 import { dire, duree, type Jour } from "@/domain/dates";
 import { CEINTURES, prevoir, type EtatCeinture, type LigneCeinture } from "@/domain/progression/ceintures";
 
 type AFaire = Parameters<typeof prevoir>[1];
 const nomDe = (l: LigneCeinture, etat: EtatCeinture) => (l.niveau === etat.niveau ? "ta barrette" : `la ceinture ${CEINTURES[l.niveau].nom}`);
 
-/** Une ceinture nouée, à la couleur du niveau. Pâle tant qu'elle n'est pas gagnée. */
-export function Noeud({ niveau, gagnee = true, className = "w-14" }: { niveau: number; gagnee?: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 64 40" className={`shrink-0 ${className}`} aria-hidden="true" strokeWidth="2" strokeLinejoin="round" style={{ fill: CEINTURES[niveau].couleur, stroke: "var(--doux)" }} strokeDasharray={gagnee ? undefined : "3 3"} fillOpacity={gagnee ? 1 : .75}>
-      <path d="M27 18 17 36l8 2 9-17ZM37 18l10 18-8 2-9-17Z" /><rect x="2" y="8" width="60" height="12" rx="3" /><rect x="25" y="5" width="14" height="18" rx="4" />
-    </svg>
-  );
-}
-
 /** De la ceinture portée à la suivante : ce qui est fait, et exactement ce qui reste. */
 export function VersCeinture({ etat, missions, jour, objectif, actif = true }: { etat: EtatCeinture; missions: AFaire; jour: Jour; objectif: string; actif?: boolean }) {
   const p = etat.prochaine;
   if (!p) return <div className="flex items-center gap-4"><Noeud niveau={etat.niveau} className="w-20" /><p className="font-semibold">Tu as toutes les ceintures de cet objectif. Respect !</p></div>;
-  const quoi = nomDe(p, etat), pct = Math.floor(p.part * 100), v = prevoir(p, missions);
+  const quoi = nomDe(p, etat), v = prevoir(p, missions);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-lg leading-snug font-bold wrap-anywhere">{p.manque ? <>Encore <span className="text-vent">{duree(p.manque)}</span> de missions pour {quoi}</> : <>Plus qu'à valider l'étape pour {quoi}&nbsp;!</>}</p>
-      <div className="flex items-center gap-2 pt-6">
-        <Noeud niveau={etat.niveau} />
-        <div role="progressbar" aria-label={`Missions faites pour ${quoi}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="relative h-4 min-w-0 flex-1 rounded-full bg-trait">
-          <div className="courant piste absolute inset-0 rounded-full" />
-          {/* Kaze court en tête de la barre. Au début et à la fin, il reste dans le cadre. */}
-          <div className="avance absolute inset-y-0 left-0" style={{ width: `${Math.min(90, Math.max(10, pct))}%` }}>
-            <div className="courant h-full rounded-full" style={{ marginRight: !pct ? "100%" : pct < 10 ? "50%" : pct > 90 ? "-11%" : 0 }} />
-            <span className="absolute right-0 bottom-1 translate-x-1/2"><Kaze className="size-10" /></span></div></div>
-        <span className="appel rounded-2xl"><Noeud niveau={p.niveau} gagnee={false} /></span>
-      </div>
+      <BarreCeinture de={etat.niveau} vers={p.niveau} part={p.part} nom={`Missions faites pour ${quoi}`} />
       <ul className="flex flex-col gap-1.5 text-sm wrap-anywhere">
         {p.requis > 0 && <Condition fait={!p.manque}>{duree(Math.min(p.faites, p.requis))} de missions sur {duree(p.requis)}{actif && v.nombre > 0 && <span className="text-doux"> · {v.nombre > 1 ? `encore ${v.nombre} missions` : "encore 1 mission"}{v.date && v.date >= jour && `, prévu pour le ${dire(v.date)}`}</span>}</Condition>}
         <Condition fait={p.validee}>{p.validee ? "Étape validée" : "Réussir l'étape"} «&nbsp;{p.titre}&nbsp;»</Condition>

@@ -146,6 +146,8 @@ export async function supprimerImport(id: string): Promise<Retour> {
   return {};
 }
 
+const memesActions = (a: string[], b: string[]) => JSON.stringify(a) === JSON.stringify(b);
+
 export async function modifierObjectif(id: string, donnees: Modification): Promise<Retour> {
   const r = schemaModification.safeParse(donnees);
   if (!r.success) return { erreur: r.error.issues[0].message };
@@ -156,15 +158,16 @@ export async function modifierObjectif(id: string, donnees: Modification): Promi
   if (o.date_cible && o.date_cible !== actuel.date_cible && o.date_cible <= jour) return { erreur: "Choisis une date dans le futur." };
   const horaire = o.jours.map((j) => ({ jour: j, minutes: o.minutes }));
 
-  // Les étapes déjà validées gardent leurs missions : seules les autres sont replanifiées.
-  const connues = new Map(actuel.etapes.map((e) => [e.id, e]));
-  const etapes = o.etapes.map((e) => ({ ...e, taches: (e.id && connues.get(e.id)?.taches) || [] }));
-  const cle = (h: Horaire) => [...h].sort((a, b) => a.jour - b.jour).map((h) => `${h.jour}:${h.minutes}`).join();
-  const programmeChange = o.date_cible !== actuel.date_cible || cle(horaire) !== cle(actuel.horaire)
-    || etapes.map((e) => e.id).join() !== actuel.etapes.map((e) => e.id).join();
-  let missions;
   // Un programme importé n'est jamais complété par des missions inventées.
   const importe = actuel.missions.some((m) => m.origine === "import");
+  // Les étapes déjà validées gardent leurs missions : seules les autres sont replanifiées.
+  const connues = new Map(actuel.etapes.map((e) => [e.id, e]));
+  const etapes = o.etapes.map((e) => ({ ...e, taches: importe || connues.get(e.id ?? "")?.validee_le ? connues.get(e.id ?? "")?.taches ?? [] : e.taches }));
+  const cle = (h: Horaire) => [...h].sort((a, b) => a.jour - b.jour).map((h) => `${h.jour}:${h.minutes}`).join();
+  const programmeChange = o.date_cible !== actuel.date_cible || cle(horaire) !== cle(actuel.horaire)
+    || etapes.map((e) => e.id).join() !== actuel.etapes.map((e) => e.id).join()
+    || etapes.some((e) => !memesActions(e.taches, connues.get(e.id ?? "")?.taches ?? []));
+  let missions;
   if (programmeChange && !importe) {
     const ouvertes = etapes.map((e, i) => ({ e, i })).filter(({ e }) => !(e.id && connues.get(e.id)?.validee_le));
     const debut = actuel.missions.some((m) => m.faite_date === jour) ? ajouterJours(jour, 1) : jour;
@@ -177,6 +180,11 @@ export async function modifierObjectif(id: string, donnees: Modification): Promi
   }
   const { error } = await sb.rpc("modifier_objectif", { p_goal: id, p: { ...o, etapes, horaire, ...(missions ? { missions } : {}) } });
   if (error) return { erreur: traduire(error) };
+  // Les actions servent à préparer les prochaines missions : on les garde avec leur étape.
+  for (const [i, e] of etapes.entries()) if (!memesActions(e.taches, connues.get(e.id ?? "")?.taches ?? [])) {
+    const { error: souci } = await sb.from("steps").update({ taches: e.taches }).eq("goal_id", id).eq("position", i + 1);
+    if (souci) return { erreur: traduire(souci) };
+  }
   if (importe && cle(horaire) !== cle(actuel.horaire)) {
     const souci = await repousser(id, jour, [], "prevus");
     if (souci) return { erreur: souci };

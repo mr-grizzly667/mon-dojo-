@@ -11,6 +11,9 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click();
   await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
   await page.getByRole("button", { name: "Partir de zéro" }).click();
+  // Des actions concrètes : une idée touchée, une autre écrite. La première devient la première mission.
+  await page.getByRole("button", { name: /Séance facile/ }).click(); await page.getByRole("textbox", { name: "Action 2, étape 1" }).fill("Marcher puis courir 10 minutes"); await controler(page, "actions");
+  await suivant.click(); await expect(page.getByLabel("Première mission")).toHaveValue("Séance facile, à un rythme où je peux parler");
   await page.getByRole("button", { name: "Valider et commencer" }).click();
   await page.waitForURL((u) => u.pathname !== "/demarrage");
   // La première page : une mission, un bouton, et la fête quand elle est faite.
@@ -20,7 +23,12 @@ test("une nouvelle personne crée un objectif, puis un projet", async ({ page })
   await page.getByRole("button", { name: "C'est déjà fait" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée réussie, Fatou !"); await expect(commencer).toHaveCount(0);
   await expect(page.getByText("jour actif : c'est parti")).toBeVisible();
-  await page.goto("/objectifs"); await expect(page.getByText("Courir 5 km sans m'arrêter")).toBeVisible();
+  await expect(page.getByText("Marcher puis courir 10 minutes").first()).toBeVisible(); await expect(page.getByText(/Avancer sur : Poser/)).toHaveCount(0);
+  // Les actions se changent plus tard, et les missions à venir suivent.
+  await page.goto("/objectifs"); await page.getByText("Courir 5 km sans m'arrêter").click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/); await page.goto(`${page.url()}/modifier`);
+  await page.getByRole("textbox", { name: "Action 2, étape 1" }).fill("Courir autour du stade"); await controler(page, "modifier les actions"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/);
+  await page.goto(`${page.url()}/modifier`); await expect(page.getByRole("textbox", { name: "Action 2, étape 1" })).toHaveValue("Courir autour du stade");
+  await page.goto("/calendrier"); await expect(page.getByText("Marcher puis courir 10 minutes")).toHaveCount(0);
 
   await page.goto("/projets/nouveau");
   await page.getByLabel("Nom", { exact: false }).first().fill("Vendre mes gâteaux"); await page.getByRole("button", { name: "Créer le projet" }).click();
@@ -101,7 +109,7 @@ test("Mode Extrême : partir fait perdre le défi, tenir double les points", asy
   await sInscrire(page, "Issa"); await page.waitForURL("**/demarrage");
   for (const [i, x] of ["Lire 12 livres", "Pour apprendre", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
   await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
-  await page.getByRole("button", { name: "Partir de zéro" }).click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.getByRole("button", { name: "Partir de zéro" }).click(); await page.getByRole("button", { name: "Continuer sans actions" }).click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
   await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");
   const ecran = page.getByRole("dialog"), temps = page.getByRole("timer"), adresse = page.url();
   const partir = (cache: boolean) => page.evaluate((c) => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (c ? "hidden" : "visible") }); document.dispatchEvent(new Event("visibilitychange")); }, cache);
@@ -142,4 +150,31 @@ test("le parcours : ce qui reste avant la prochaine ceinture, et le chemin compl
   await elan.getByRole("link", { name: "Voir tout mon parcours" }).click(); await page.waitForURL("**/evolution?objectif=*#parcours");
   const chemin = page.locator("#parcours"); await expect(chemin).toBeInViewport(); await expect(chemin.getByText("Le départ")).toBeVisible();
   await expect(chemin.locator('[aria-current="step"]')).toHaveCount(1); await controler(page, "parcours");
+});
+
+test("fin de mission : la ceinture avance, puis un rappel se règle en deux touchers", async ({ page }) => {
+  const erreurs = surveiller(page);
+  // Le navigateur d'essai ne reçoit pas de vraies notifications : on imite seulement sa réponse.
+  await page.addInitScript(() => {
+    const abo = { endpoint: "https://fcm.googleapis.com/fcm/send/essai", unsubscribe: async () => true, toJSON: () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/essai", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }) };
+    const sw = { active: null, pushManager: { getSubscription: async () => null, subscribe: async () => abo } };
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { register: async () => sw, ready: Promise.resolve(sw), getRegistration: async () => sw, addEventListener() {}, removeEventListener() {} } });
+    Object.defineProperty(window, "Notification", { configurable: true, value: { permission: "default", requestPermission: async () => "granted" } });
+    Object.defineProperty(window, "PushManager", { configurable: true, value: class {} });
+  });
+  await sInscrire(page, "Moussa"); await page.waitForURL("**/demarrage");
+  const suivant = page.getByRole("button", { name: /^Continuer/ }), reponse = page.getByRole("textbox", { name: /\?/ });
+  for (const [i, x] of ["Réussir mon examen", "Pour travailler", "Avoir 14 sur 20"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await reponse.fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await page.getByRole("button", { name: /Préparer un examen/ }).click(); await expect(page.getByRole("textbox", { name: "Action 1, étape 1" })).toHaveValue(/Lire et résumer/);
+  await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/"); await page.getByRole("link", { name: "Commencer", exact: true }).click(); await page.waitForURL("**/seance/**");
+  await page.getByRole("button", { name: "J'ai terminé" }).click(); await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("heading", { name: "Journée gagnée !" })).toBeVisible(); await expect(page.getByText("1 jour : ta série démarre")).toBeVisible();
+  await expect(page.getByText(/^Plus que .* de missions pour la ceinture/)).toBeVisible(); expect(Number(await page.getByRole("progressbar", { name: /ceinture/ }).getAttribute("aria-valuenow"))).toBeGreaterThan(0);
+  await expect(page.getByText(/^Faire une fiche sur ce que j'ai lu/)).toBeVisible();
+  const heure = page.getByLabel(/À quelle heure je te rappelle/); await expect(heure).toBeVisible(); await controler(page, "fin de mission");
+  await heure.fill("07:15"); await page.getByRole("button", { name: "Me rappeler" }).click(); await expect(page.getByText(/Je te préviens à 07 h 15/)).toBeVisible();
+  await page.goto("/rappels"); await expect(page.getByLabel("Heure du rappel")).toHaveValue("07:15");
+  expect(erreurs).toEqual([]);
 });
