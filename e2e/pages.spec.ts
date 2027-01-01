@@ -41,3 +41,27 @@ test("la touche Tab atteint le formulaire de connexion dans l'ordre", async ({ p
   await page.keyboard.press("Tab"); await expect(page.getByLabel("Mot de passe", { exact: true })).toBeFocused();
   await page.keyboard.press("Tab"); await expect(page.getByRole("button", { name: "Me connecter" })).toBeFocused();
 });
+
+for (const calme of [false, true]) {
+  test(`bienvenue : passer la porte, découvrir, puis entrer dans le dojo${calme ? " (animations réduites)" : ""}`, async ({ page }) => {
+    const erreurs = surveiller(page);
+    await page.emulateMedia({ reducedMotion: calme ? "reduce" : "no-preference" });
+    await page.goto("/bienvenue");
+    const torii = page.locator(".film .torii");
+    await expect(torii).toBeVisible();
+    await expect(page.getByRole("link", { name: "Entrer dans le dojo" })).not.toBeInViewport();
+    await page.getByRole("link", { name: "Découvrir le dojo" }).click();
+    await expect(page.getByRole("heading", { name: "Dis où tu veux aller" })).toBeInViewport({ ratio: 1, timeout: 10_000 });
+    // La porte est derrière nous : on est dans le dojo. Sans animation, le décor ne bouge pas.
+    if (!calme) { await expect(torii).toBeHidden(); await expect(page.locator(".film canvas")).toBeHidden(); }
+    await expect(page.locator(".film .salle")).toHaveCSS("opacity", calme ? "0" : "1");
+    expect(new URL(page.url()).pathname).toBe("/bienvenue");
+    await page.getByRole("link", { name: "Entrer dans le dojo" }).click();
+    await page.waitForURL("**/inscription?depuis=dojo");
+    await expect(page.getByRole("heading", { name: "Bienvenue dans le dojo" })).toBeInViewport();
+    await expect(page.getByText("Pour commencer, veuillez vous inscrire.")).toBeInViewport();
+    await page.waitForTimeout(1600); // le message a fini d'arriver
+    await controler(page, "inscription, après la porte");
+    expect(erreurs).toEqual([]);
+  });
+}

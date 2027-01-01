@@ -1,26 +1,46 @@
-.film { position: fixed; inset: 0; overflow: hidden; z-index: -1; --p: 0; --portes: 0; --jour: 0; --soir: 0; --nuit: 0; --soleil: 0; --pluie: 0; --ceinture: 0; --lanternes: 0; --kaze: 0; }
+.film { position: fixed; inset: 0; height: 100lvh; overflow: hidden; z-index: -1; background: linear-gradient(#3f84a8, #cfd3dc 38%, #7f92a8 55%, #16304a 75%, #050f20); }
 .film > * { position: absolute; }
-.film .ciel, .film .etoiles, .film .nuitee, .film .pluie, .film .lanternes { inset: 0; }
-.film .etoiles { opacity: var(--nuit); background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, #0000), radial-gradient(1px 1px at 60% 70%, #fff, #0000), radial-gradient(2px 2px at 85% 15%, #fff8, #0000), radial-gradient(1px 1px at 40% 90%, #fff, #0000); background-size: 210px 190px; mask-image: linear-gradient(#000, #0000 60%); }
-.film .soleil, .film .lune { left: 62%; width: 7rem; height: 7rem; margin: -3.5rem; border-radius: 50%; }
-.film .soleil { top: calc(62% - 40% * var(--soleil)); background: #fff3c9; box-shadow: 0 0 6rem 3rem #ffe9a877; opacity: calc(1 - var(--nuit)); }
-.film .lune { top: calc(70% - 48% * var(--nuit)); left: 74%; width: 5rem; height: 5rem; background: #f6f0d4; box-shadow: 0 0 4rem 1rem #f6f0d444; opacity: var(--nuit); }
-.film .monts { inset: 0; width: 100%; height: 100%; transform-origin: 50% 78%; transform: translateY(calc(var(--p) * var(--pente) * 1%)) scale(calc(1 + var(--p) * var(--avance))); }
-.film .nuitee { background: linear-gradient(#0a1c26cc, #0a1c26); opacity: calc(var(--soir) * .22 + var(--nuit) * .45); }
-.film .pluie { inset: -20%; opacity: calc(var(--pluie) * .55); background: repeating-linear-gradient(100deg, #0000 0 26px, #e9f8ff 26px 27px, #0000 27px 41px); mask-image: repeating-linear-gradient(10deg, #000 0 34px, #0000 34px 90px); animation: pluie .7s linear infinite; }
+.film > [hidden] { display: none; }
+.film .lac, .film .soir, .film .nuit, .film .etoiles, .film .pluie, .film .lanternes { inset: 0; }
+/* --h : hauteur de la photo à l'écran. Le torii et son reflet sont posés dessus, à leur place exacte. */
+.film { --h: max(100lvh, 59.49vw); }
+@media (max-aspect-ratio: 56/100) { .film { --h: max(100lvh, 178.25vw); } }
+.film .torii, .film .reflet { max-width: none; will-change: transform, opacity; }
+.film .torii { width: calc(var(--h) * .19); height: calc(var(--h) * .35); left: calc(50% + var(--h) * -.0845); top: calc(50% + var(--h) * -.152); }
+.film canvas { inset: 0; width: 100%; height: 100%; }
+.film .salle { inset: 0; overflow: hidden; will-change: clip-path, opacity; }
+.film .salle img { width: 100%; height: 100%; max-width: none; object-fit: cover; will-change: transform; }
+.film .reflet { width: calc(var(--h) * .212); height: calc(var(--h) * .254); left: calc(50% - var(--h) * .0925); top: calc(50% + var(--h) * .056); }
+/* On passe sous le torii. Seuls le déplacement et la transparence changent : le téléphone ne redessine rien. */
+.film .lac { transform-origin: 50% 47%; will-change: transform; }
+.film .lac img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.film .soir { background: linear-gradient(#3b2a5cb0, #e58a5a80 42%, #40305ca0 60%, #0a1226c0); will-change: opacity; }
+.film .nuit { background: linear-gradient(#050d1cf0, #0a1c34c8 45%, #081628d0 60%, #040a16f2); will-change: opacity; }
+.film .etoiles { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, #0000), radial-gradient(1px 1px at 60% 70%, #fff, #0000), radial-gradient(2px 2px at 85% 15%, #fff8, #0000), radial-gradient(1px 1px at 40% 90%, #fff, #0000); background-size: 210px 190px; mask-image: linear-gradient(#000, #0000 34%); }
+.film .lune { top: 17%; left: 50%; width: 5rem; height: 5rem; margin: -2.5rem; border-radius: 50%; background: #f6f0d4; box-shadow: 0 0 4rem 1rem #f6f0d444; }
+.film .pluie { inset: -20%; background: repeating-linear-gradient(100deg, #0000 0 26px, #e9f8ff 26px 27px, #0000 27px 41px); mask-image: repeating-linear-gradient(10deg, #000 0 34px, #0000 34px 90px); animation: pluie .7s linear infinite; }
 @keyframes pluie { to { transform: translate(-16px, 91px); } }
-.film .lanternes { opacity: var(--lanternes); transform: translateY(calc((1 - var(--lanternes)) * -30%)); }
 .film .lanternes i { position: absolute; width: 3.4rem; height: 4.4rem; border-radius: 45%; background: radial-gradient(#fff2c4, #ffb347 70%, #d9742c); box-shadow: 0 0 3.5rem 1rem #ffb34788; animation: flotte 6s ease-in-out infinite; }
-.film .esprit { width: min(26vmin, 11rem); aspect-ratio: 1; left: calc(50% + 26vw * cos(var(--p) * 9rad)); top: calc(26% + 5% * sin(var(--p) * 14rad)); margin-left: max(-13vmin, -5.5rem); opacity: var(--kaze); transform: scale(calc(.5 + .5 * var(--kaze))); }
-.film .ceinture { left: 50%; top: 40%; width: min(88vw, 40rem); opacity: var(--ceinture); transform: translate(-50%, calc((1 - var(--ceinture)) * 40px)) rotate(calc((var(--ceinture) - 1) * 6deg)); filter: drop-shadow(0 18px 18px #12302b44); }
-.film .porte { top: 0; bottom: 0; width: 50.2%; border: solid #6d4a2f; border-width: 14px 10px; background: repeating-linear-gradient(90deg, #0000 0 calc(33.33% - 5px), #8a6140 calc(33.33% - 5px) 33.33%), repeating-linear-gradient(0deg, #0000 0 calc(20% - 5px), #8a6140 calc(20% - 5px) 20%), linear-gradient(100deg, #fdf6e6, #f6ead0); box-shadow: 0 0 60px #0006; }
-.film .gauche { left: 0; transform: translateX(calc(var(--portes) * -101%)); }
-.film .droite { right: 0; transform: translateX(calc(var(--portes) * 101%)); }
+.film .lanternes, .film .ceinture, .film .lune { will-change: transform, opacity; }
+.film .esprit { width: min(26vmin, 11rem); aspect-ratio: 1; left: 50%; top: 26%; margin-left: max(-13vmin, -5.5rem); will-change: transform; }
+.film .ceinture { left: 50%; top: 40%; width: min(88vw, 40rem); }
+
+/* Le texte s'efface pendant qu'on passe la porte. */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .seuil > * { animation: sortie both linear; animation-timeline: scroll(); animation-range: 8svh 48svh; } } }
+@keyframes sortie { to { opacity: 0; } }
+
+/* Le titre vit dans le ciel, le bouton sur l'eau : le torii reste visible entre les deux. */
+.seuil { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 2rem; padding: 5.75rem 1.5rem max(2rem, 5svh); text-align: center; color: #fff; background: linear-gradient(#06233ccc, #06233c80 26%, #06233c00 44% 52%, #04122499 68%, #04122400); }
+.seuil h1 { font-size: clamp(1.75rem, min(8vw, 7.4svh), 3.9rem); line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; text-shadow: 0 2px 24px #06233c99; }
+.seuil h1 span { display: inline-block; }
+.seuil > div { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; }
 
 .plan { min-height: 135svh; display: flex; align-items: flex-end; padding: 0 1.25rem 12svh; max-width: 72rem; margin: auto; }
-.plan > div { width: 100%; max-width: 30rem; padding: 1.75rem; border-radius: 2rem; color: #fff; background: rgb(16 38 35 / .8); border: 1px solid rgb(255 255 255 / .24); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 30px 60px -30px rgb(0 0 0 / .6); }
+#decouvrir { margin-top: 60svh; outline: none; }
+.plan > div { width: 100%; max-width: 30rem; padding: 1.75rem; border-radius: 2rem; color: #fff; background: rgb(12 30 40 / .9); border: 1px solid rgb(255 255 255 / .24); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 30px 60px -30px rgb(0 0 0 / .6); }
 .plan h2 { font-size: clamp(1.6rem, 4.5vw, 2.4rem); line-height: 1.12; letter-spacing: -.02em; margin-bottom: .75rem; text-wrap: balance; }
 .plan p { color: #dcebe6; font-size: 1.05rem; }
+.plan img { width: 236px; max-width: 100%; height: auto; margin-top: 1.1rem; border-radius: 1.1rem; }
 .plan ul { margin-top: 1.1rem; display: grid; gap: .5rem; }
 .plan li { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; border-radius: 1.1rem; background: rgb(255 255 255 / .1); }
 .plan li b { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; border-radius: 50%; border: 2px solid #75e8c7; font-size: .85rem; color: #12302b; }
@@ -28,10 +48,10 @@
 @media (min-width: 64rem) { .plan { align-items: center; padding-bottom: 0; } .plan:nth-of-type(odd) { justify-content: flex-end; } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .plan > div { animation: entree both ease-out; animation-timeline: view(); animation-range: entry 0% cover 40%; } } }
 @keyframes entree { from { opacity: 0; transform: translateY(80px) scale(.94); } }
-@media (prefers-reduced-motion: reduce) { .plan { min-height: auto; padding-bottom: 3rem; } .film .porte { display: none; } }
+@media (prefers-reduced-motion: reduce) { .plan { min-height: auto; padding-bottom: 3rem; } #decouvrir { margin-top: 0; } }
 
 .outils { max-width: 64rem; margin: auto; padding: 5rem 1.25rem 2rem; color: #fff; }
-.outils > h2, .outils li { background: rgb(16 38 35 / .85); border: 1px solid rgb(255 255 255 / .24); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+.outils > h2, .outils li { background: rgb(12 30 40 / .92); border: 1px solid rgb(255 255 255 / .24); }
 .outils > h2 { width: fit-content; margin: 0 auto 1.25rem; padding: .9rem 1.6rem; border-radius: 1.75rem; font-size: clamp(1.4rem, 4vw, 2.1rem); line-height: 1.15; text-align: center; text-wrap: balance; }
 .outils ul { display: grid; gap: 1rem; }
 .outils li { padding: 1.5rem; border-radius: 1.75rem; }

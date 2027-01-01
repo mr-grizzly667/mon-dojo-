@@ -2,61 +2,114 @@
 import { useEffect, useRef } from "react";
 import { Kaze } from "@/components/Kaze";
 import { CEINTURES } from "@/domain/progression/ceintures";
+import haute from "./lac.webp";
+import large from "./lac-large.webp";
+import porte from "./torii.webp";
+import reflet from "./reflet.webp";
+import dojo from "./dojo.webp";
 
 const borne = (x: number) => Math.min(1, Math.max(0, x));
 /** 0 avant `a`, 1 après `b`. */
 const entre = (p: number, a: number, b: number) => borne((p - a) / (b - a));
 
-/** La scène du film : le défilement fait avancer la caméra et la journée. Tout est décoratif. */
+/** La scène du film : le défilement passe sous le torii, entre dans le dojo, ressort au soir, puis y revient à la fin. Tout est décoratif. */
 export function Film() {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scene.current!, noeuds = el.querySelectorAll<SVGElement>("[data-ceinture]");
+    const [lac, torii, eau, salle, soir, nuit, etoiles, lune, pluie, lanternes, esprit, ceinture] = ["lac", "torii", "reflet", "salle", "soir", "nuit", "etoiles", "lune", "pluie", "lanternes", "esprit", "ceinture"].map((c) => el.querySelector<HTMLElement>(`.${c}`)!) as [HTMLElement, HTMLImageElement, ...HTMLElement[]];
+    // Ce qui ne se voit pas n'est ni animé ni dessiné. Chaque pièce reçoit son propre style : rien d'autre n'est recalculé.
+    const montrer = (x: HTMLElement, opacite: number, bouge?: string) => {
+      if (x.hidden !== !opacite) x.hidden = !opacite;
+      if (!opacite) return;
+      const o = opacite.toFixed(3); if (x.style.opacity !== o) x.style.opacity = o;
+      if (bouge) x.style.transform = bouge;
+    };
     const fin = document.querySelector<HTMLElement>("[data-fin-film]")!; // la suite de la page reste dans la nuit
     const fixe = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let image = 0;
+    let image = 0, longueur = 1, hauteur = 1, grand = 8, teinte = "", L = 1, H = 1, h = 1, bas = 1, net = 1, trace = -1;
+    const interieur = salle.firstElementChild as HTMLElement, toile = el.querySelector("canvas")!, ctx = toile.getContext("2d")!;
+    const mesurer = () => {
+      hauteur = innerHeight; longueur = Math.max(1, fin.offsetTop - hauteur * .8); bas = document.documentElement.scrollHeight - hauteur;
+      L = el.offsetWidth; H = el.offsetHeight; h = eau.offsetHeight / .254; // hauteur de la photo à l'écran
+      // Taille à atteindre pour que les deux piliers sortent de l'écran, quelle que soit sa largeur.
+      grand = Math.max(9, L / 2 / (h * .036) * 1.25);
+      net = Math.min(2, devicePixelRatio); toile.width = L * net; toile.height = H * net; trace = -1;
+    };
+    /** Le torii est redessiné à sa taille exacte à chaque image : il n'est jamais étiré par le navigateur. */
+    const dessiner = (zoom: number, opacite: number) => {
+      const pret = !!porteNette, montre = pret && opacite > 0;
+      torii.style.visibility = pret ? "hidden" : ""; toile.hidden = !montre;
+      if (!montre || trace === zoom) return;
+      trace = zoom; const k = zoom * h / 1000 * net;
+      ctx.clearRect(0, 0, toile.width, toile.height); ctx.globalAlpha = opacite; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(porteNette!, toile.width / 2 + 9.5 * net * h / 1000 - 94 * k, toile.height / 2 - 10 * net * h / 1000 - 142 * k, 190 * k, 350 * k);
+    };
+    /** Le dojo apparaît d'abord dans l'ouverture du torii, puis prend tout l'écran. */
+    const ouvrir = (t: number, zoom: number, sortie: number, retour: number) => {
+      const o = retour || entre(t, .24, .42) * (1 - sortie);
+      if (!o) { const v = t < 1 && !fixe ? "0.004" : "0"; if (salle.style.opacity !== v) salle.style.opacity = v; return; } // invisible, mais déjà dessiné : pas d'à-coup à l'entrée
+      salle.style.opacity = retour ? "1" : o.toFixed(3);
+      if (retour) { salle.style.clipPath = retour < 1 ? `inset(0 ${((1 - retour) * 50).toFixed(2)}%)` : "none"; interieur.style.transform = `scale(${(1.15 - .15 * retour).toFixed(4)})`; return; }
+      if (t >= 1) { salle.style.clipPath = "none"; interieur.style.transform = `scale(${(1 + sortie * .25).toFixed(4)})`; return; }
+      const u = h / 1000, k = zoom * u, x = L / 2 + 9.5 * u, y = H / 2 - 10 * u, pt = (a: number, b: number) => `${(x + a * k).toFixed(1)}px ${(y + b * k).toFixed(1)}px`;
+      salle.style.clipPath = `polygon(${pt(-50, -81)}, ${pt(51, -81)}, ${pt(58, 74)}, ${pt(-54, 74)})`;
+      const besoin = Math.max(Math.min(L / 2, 58 * k + 10 * u) / (L / 2), Math.min(H / 2, 91 * k) / (H / 2));
+      interieur.style.transform = `scale(${Math.min(1, Math.max(besoin, .45 + .55 * entre(t, .24, .9))).toFixed(4)})`;
+    };
+    // Le torii est décodé d'avance, hors du défilement.
+    let porteNette: ImageBitmap | null = null, parti = false;
+    const preparer = async () => {
+      try { await torii.decode(); const b = await createImageBitmap(torii); if (parti) { b.close(); return; } porteNette = b; trace = -1; demander(); } catch { /* le torii reste simplement à sa place */ }
+    };
     const jouer = () => {
       image = 0;
-      const p = fixe ? .3 : borne(scrollY / Math.max(1, fin.offsetTop - innerHeight * .2));
-      const v: Record<string, number> = {
-        "--p": p, "--portes": entre(p, .02, .2), "--jour": entre(p, .14, .3), "--soir": entre(p, .46, .6), "--nuit": entre(p, .7, .84),
-        "--soleil": Math.sin(borne(p / .68) * Math.PI), "--pluie": entre(p, .5, .58) * (1 - entre(p, .68, .74)),
-        "--ceinture": entre(p, .3, .37) * (1 - entre(p, .5, .55)), "--lanternes": entre(p, .72, .82), "--kaze": entre(p, .1, .22),
-      };
-      for (const k in v) el.style.setProperty(k, v[k].toFixed(4));
+      // `t` : on passe la porte. `p` : la journée, une fois de l'autre côté. `f` : retour au dojo, à la fin.
+      const t = fixe ? 0 : borne(scrollY / (hauteur * 1.15)), p = fixe ? 0 : borne((scrollY - hauteur * .6) / longueur), f = fixe ? 0 : entre(scrollY, bas - hauteur * .75, bas - hauteur * .1), zoom = grand ** (t ** 1.25);
+      dessiner(t < 1 ? zoom : 99, 1 - entre(t, .95, 1)); montrer(eau, 1 - entre(zoom, 1.02, 1.6)); // le reflet reste sur l'eau et s'efface
+      ouvrir(t, zoom, entre(p, .47, .57), f);
+      lac.style.transform = `scale(${(1 + t * .08 + p * .2).toFixed(4)})`;
+      const n = entre(p, .7, .84), c = entre(p, .3, .37) * (1 - entre(p, .5, .55)), l = entre(p, .72, .82), k = entre(p, .1, .22);
+      lac.style.transform = `scale(${(1 + t * .08 + p * .2).toFixed(4)})`;
+      montrer(soir, entre(p, .46, .6)); montrer(nuit, n); montrer(etoiles, n); montrer(lune, n, `translateY(${((1 - n) * 22).toFixed(2)}vh)`);
+      montrer(pluie, entre(p, .54, .6) * (1 - entre(p, .68, .74)) * .55); montrer(lanternes, l, `translateY(${((l - 1) * 30).toFixed(2)}%)`);
+      montrer(esprit, k, `translate(${(26 * Math.cos(p * 9)).toFixed(2)}vw, ${(5 * Math.sin(p * 14)).toFixed(2)}vh) scale(${(.5 + .5 * k).toFixed(3)})`);
+      montrer(ceinture, c, `translate(-50%, ${((1 - c) * 40).toFixed(1)}px) rotate(${((c - 1) * 6).toFixed(2)}deg)`);
       const couleur = CEINTURES[Math.round(entre(p, .35, .5) * 6)].couleur;
-      noeuds.forEach((n) => { n.style.fill = couleur; });
+      if (couleur !== teinte) { teinte = couleur; noeuds.forEach((n) => { n.style.fill = couleur; }); }
     };
     const demander = () => { image ||= requestAnimationFrame(jouer); };
-    jouer();
-    addEventListener("scroll", demander, { passive: true }); addEventListener("resize", demander);
-    return () => { cancelAnimationFrame(image); removeEventListener("scroll", demander); removeEventListener("resize", demander); };
+    // La page n'est mesurée que si sa taille change, jamais pendant le défilement.
+    const taille = new ResizeObserver(() => { mesurer(); demander(); }); taille.observe(document.body);
+    mesurer(); jouer(); if (!fixe) void preparer();
+    addEventListener("scroll", demander, { passive: true });
+    return () => { parti = true; porteNette?.close(); cancelAnimationFrame(image); taille.disconnect(); removeEventListener("scroll", demander); };
   }, []);
 
   return (
     <div ref={scene} className="film" aria-hidden="true">
-      <div className="ciel" style={{ background: "linear-gradient(#fbdcc0, #fdf0dc 45%, #cfeade)" }} />
-      <div className="ciel" style={{ background: "linear-gradient(#a9dced, #dcf5ea 60%)", opacity: "var(--jour)" }} />
-      <div className="ciel" style={{ background: "linear-gradient(#53677a, #b0a3a6 45%, #eac3a0)", opacity: "var(--soir)" }} />
-      <div className="ciel" style={{ background: "linear-gradient(#081420, #16343c 65%, #24504d)", opacity: "var(--nuit)" }} />
-      <div className="etoiles" />
-      <div className="soleil" />
-      <div className="lune" />
-      <svg className="monts" style={{ "--avance": .12, "--pente": 5 } as React.CSSProperties} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><path fill="#9ccbc0" d="M-200 600 60 420l130 90 250-250 170 170 110-80 220 200 150-110 310 210v300H-200Z" /><path fill="#eef9f4" d="m440 260 62 62-34 8-26-16-30 22-26-12Z" /></svg>
-      <svg className="monts" style={{ "--avance": .3, "--pente": 11 } as React.CSSProperties} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><path fill="#6fb0a2" d="M-200 650c160-80 270-120 430-70s210 40 330-30 260-80 400 0 260 60 440 20v330H-200Z" /></svg>
-      <svg className="monts" style={{ "--avance": .75, "--pente": 22 } as React.CSSProperties} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
-        <path fill="#3f8276" d="M-200 720c220-70 380-50 560-20s320 10 460-30 300-20 580 40v190H-200Z" />
-        <g fill="#b8432f"><path d="M530 480h140l-3 14H533ZM520 458q80 16 160 0l5 16q-85 14-170 0Z" /><path d="M548 474h11l-3 232h-13ZM641 474h11l5 232h-13Z" /></g>
-        <path fill="#e8dcc0" d="M575 706h50l130 194H445Z" opacity=".75" />
-      </svg>
-      <div className="nuitee" />
-      <div className="pluie" />
-      <div className="lanternes">{[12, 30, 70, 88].map((x, i) => <i key={x} style={{ left: `${x}%`, top: `${10 + (i % 2) * 12}%`, animationDelay: `${-i * 1.3}s` }} />)}</div>
-      <div className="esprit"><Kaze className="size-full" /></div>
-      <svg className="ceinture" viewBox="0 0 600 220" stroke="#12302b" strokeWidth="5" strokeLinejoin="round">
+      <div className="lac"><picture>
+        <source media="(max-aspect-ratio: 56/100)" srcSet={haute.src} width={haute.width} height={haute.height} />
+        {/* Une image simple : déjà légère, et affichée dès le premier instant. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={large.src} width={large.width} height={large.height} alt="" fetchPriority="high" decoding="async" />
+      </picture></div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="reflet" src={reflet.src} width={reflet.width} height={reflet.height} alt="" />
+      <div hidden className="soir" /><div hidden className="nuit" />
+      <div hidden className="etoiles" />
+      <div hidden className="lune" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className="salle" style={{ opacity: 0 }}><img src={dojo.src} width={dojo.width} height={dojo.height} alt="" decoding="async" /></div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="torii" src={porte.src} width={porte.width} height={porte.height} alt="" fetchPriority="high" />
+      <canvas hidden />
+      <div hidden className="pluie" />
+      <div hidden className="lanternes">{[10, 27, 73, 88].map((x, i) => <i key={x} style={{ left: `${x}%`, top: `${10 + (i % 2) * 12}%`, animationDelay: `${-i * 1.3}s` }} />)}</div>
+      <div hidden className="esprit"><Kaze className="size-full" /></div>
+      <div hidden className="ceinture"><svg viewBox="0 0 600 220" stroke="#12302b" strokeWidth="5" strokeLinejoin="round">
         <path data-ceinture="" d="M0 60q300 34 600 0v44q-300 34-600 0Z" /><path data-ceinture="" d="m282 96-66 112 42 10 58-104ZM318 96l66 112-42 10-58-104Z" /><rect data-ceinture="" x="258" y="56" width="84" height="66" rx="16" />
-      </svg>
-      {["gauche", "droite"].map((c) => <div key={c} className={`porte ${c}`} />)}
+      </svg></div>
     </div>
   );
 }
