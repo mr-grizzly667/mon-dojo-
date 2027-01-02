@@ -257,8 +257,9 @@ test("dire « difficile » en fin de séance allège la prochaine mission, seule
 test("l'accueil d'une personne active reste court sur téléphone, et rien ne disparaît", async ({ page }) => {
   await entrer(page, "awa"); await page.goto("/"); const grand = page.viewportSize()!.width >= 1024, projets = page.getByRole("heading", { name: "Mes projets" }), voir = page.getByRole("button", { name: "Voir mes projets et mes ceintures" });
   if (grand) { await expect(projets).toBeVisible(); await expect(voir).toBeHidden(); return; }
-  await expect(voir).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollHeight), "hauteur de l'accueil").toBeLessThan(2600);
-  await expect(projets).toBeHidden(); await voir.click(); await expect(projets).toBeVisible(); await expect(page.getByRole("heading", { name: "Mes ceintures" })).toBeVisible(); await controler(page, "accueil déplié");
+  // Le nombre de missions et de retards change avec le jour de la semaine : on compare surtout l'accueil replié à l'accueil déplié.
+  const hauteur = () => page.evaluate(async () => { let h = 0, stable = 0; while (stable < 5) { await new Promise((ok) => setTimeout(ok, 100)); const n = document.documentElement.scrollHeight; stable = n === h ? stable + 1 : 0; h = n; } return h; }); await expect(voir).toBeVisible(); const court = await hauteur(); expect(court, "hauteur de l'accueil").toBeLessThan(2800);
+  await expect(projets).toBeHidden(); await voir.click(); await expect(projets).toBeVisible(); await expect(page.getByRole("heading", { name: "Mes ceintures" })).toBeVisible(); expect(await hauteur() - court, "hauteur gagnée").toBeGreaterThan(500); await controler(page, "accueil déplié");
 });
 
 test("bilan « Trop dur » : la semaine s'allège d'un geste, et ne se propose pas deux fois", async ({ page }) => {
