@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useActionState, useOptimistic, useRef, useState, useTransition } from "react";
 import { Message } from "@/components/Message";
 import { duree } from "@/domain/dates";
-import { PRIORITES, STATUTS_TACHE, type StatutTache } from "@/domain/projet/schema";
-import { atteindreJalon, cocherSousTache, deplacerTache, supprimerJalon, supprimerSousTache } from "@/server/projets";
+import { PRIORITES, STATUTS_TACHE, type StatutProjet, type StatutTache } from "@/domain/projet/schema";
+import { atteindreJalon, changerStatutProjet, cocherSousTache, deplacerTache, supprimerJalon, supprimerSousTache } from "@/server/projets";
 import type { Jalon, Retour, Tache } from "@/server/types";
 import { Echeance, Urgence } from "./Etiquettes";
 
@@ -32,6 +32,22 @@ export function Ajout({ action, bouton, children }: { action: (e: Retour, f: For
       <button className="btn-bord" disabled={occupe}>{occupe ? "Un instant…" : bouton}</button>
       <Message retour={retour} />
     </form>
+  );
+}
+
+/** Terminer, mettre en pause ou reprendre, sans passer par le formulaire. */
+export function BoutonsProjet({ id, statut, fini }: { id: string; statut: StatutProjet; fini: boolean }) {
+  const { occupe, erreur, faire } = useAction(), bouton = (s: StatutProjet, nom: string, style = "btn-bord") => <button key={nom} className={style} disabled={occupe} onClick={() => faire(() => changerStatutProjet(id, s))}>{nom}</button>;
+  return (
+    <div className="flex flex-col gap-3">
+      {fini && statut === "actif" && <p className="rounded-2xl bg-teinte px-4 py-3">Toutes les tâches sont faites. Si le projet est fini, termine-le ici.</p>}
+      <div className="flex flex-wrap gap-2">
+        {statut === "actif" && <>{bouton("termine", "Terminer le projet", fini ? "btn" : "btn-bord")}{bouton("pause", "Mettre en pause")}</>}
+        {statut === "pause" && <>{bouton("actif", "Reprendre le projet", "btn")}{bouton("termine", "Terminer le projet")}</>}
+        {(statut === "termine" || statut === "archive") && bouton("actif", "Rouvrir le projet")}
+      </div>
+      {erreur && <p role="alert" className="font-semibold text-alerte">{erreur}</p>}
+    </div>
   );
 }
 

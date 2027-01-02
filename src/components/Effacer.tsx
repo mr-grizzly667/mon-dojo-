@@ -52,7 +52,7 @@ export function Effacable({ nom, question, perte, action, children }: { nom: str
 }
 
 /** Le geste ne se devine pas : une ligne l'explique, sur écran tactile seulement. */
-export const AideGlisser = () => <p className="hidden text-sm text-doux [@media(pointer:coarse)]:block">Glisse une carte vers la gauche pour la supprimer.</p>;
+export const AideGlisser = () => <p className="hidden text-sm text-doux [@media(pointer:coarse)]:block">Glisse vers la gauche une carte finie ou en pause pour la supprimer.</p>;
 
 /** Dit ce qui vient d'être supprimé, même quand la carte a disparu. */
 export function AnnonceEffacement() {

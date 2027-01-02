@@ -1,10 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { schemaJalon, schemaProjet, schemaSousTache, schemaTache, schemaTacheRapide, STATUTS_TACHE, type StatutTache } from "@/domain/projet/schema";
+import { schemaJalon, schemaProjet, schemaSousTache, schemaTache, schemaTacheRapide, STATUTS_PROJET, STATUTS_TACHE, type StatutProjet, type StatutTache } from "@/domain/projet/schema";
+import { toutFait } from "@/domain/projet/fini";
 import { ABSENT, champs, ESPACE_MUET, espaceChoisi, finir, parent, uuid } from "./ecriture";
 import { moi } from "./supabase";
-import type { Retour } from "./types";
+import type { Resume, Retour } from "./types";
 
 export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
   const r = schemaProjet.safeParse(champs(f));
@@ -33,10 +34,20 @@ export async function supprimerProjet(id: string): Promise<Retour> {
   redirect("/projets");
 }
 
-/** Depuis la liste : un projet en pause, terminé ou archivé. Un projet actif ne part jamais d'un simple geste. */
+export async function changerStatutProjet(id: string, statut: StatutProjet): Promise<Retour> {
+  if (!uuid.safeParse(id).success || !Object.hasOwn(STATUTS_PROJET, statut)) return { erreur: ABSENT };
+  return finir(await (await moi()).sb.from("projects").update({ statut }).eq("id", id).select("id"));
+}
+
+/** Depuis la liste : un projet en pause, terminé, archivé, ou dont toutes les tâches sont faites. Un projet en cours ne part jamais d'un simple geste. */
 export async function effacerProjet(id: string): Promise<Retour> {
   if (!uuid.safeParse(id).success) return { erreur: ABSENT };
-  return finir(await (await moi()).sb.from("projects").delete().eq("id", id).in("statut", ["pause", "termine", "archive"]).select("id"));
+  const { sb, jour } = await moi(), { data, error } = await sb.rpc("resume_projets", { p_jour: jour, p_projet: id });
+  if (error) return { erreur: "Rien n'a été supprimé. Vérifie ta connexion et réessaie." };
+  const effacables: StatutProjet[] = ["pause", "termine", "archive"];
+  if (toutFait((data as Resume[])[0])) effacables.push("actif");
+  const r = await sb.from("projects").delete().eq("id", id).in("statut", effacables).select("id");
+  return !r.error && !r.data.length ? { erreur: "Ce projet est en cours, ou n'existe plus. Recharge la page." } : finir(r);
 }
 
 export async function creerTache(projet: string, _: Retour, f: FormData): Promise<Retour> {

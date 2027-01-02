@@ -315,8 +315,15 @@ test("glisser pour supprimer : seulement ce qui est en pause ou fini, et jamais 
   await page.goto("/projets/nouveau"); await page.getByLabel("Nom du projet").fill("Vieux projet"); await page.getByRole("button", { name: "Créer le projet" }).click(); await page.waitForURL(/projets\/[0-9a-f-]{36}$/); const adresse = page.url();
   await page.getByLabel("Quoi faire ?").fill("Ranger"); await page.getByRole("button", { name: "Ajouter la tâche" }).click(); await expect(page.getByText("Tâches terminées : 0 sur 1")).toBeVisible();
   await page.goto("/projets"); await expect(page.getByText("Vieux projet")).toBeVisible(); await expect(bouton("Vieux projet")).toHaveCount(0);
-  await page.goto(`${adresse}/modifier`); await page.getByLabel("Statut").selectOption("pause"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.waitForURL(adresse);
-  await page.goto("/projets"); await expect(bouton("Vieux projet")).toBeVisible(); await controler(page, "projets à glisser");
+  // Toutes les tâches faites : il se supprime, même sans changer son statut. Une tâche rouverte : plus maintenant.
+  await page.goto(adresse); await page.getByRole("button", { name: "Terminer : Ranger" }).click(); await expect(page.getByText("Toutes les tâches sont faites.", { exact: false })).toBeVisible(); await controler(page, "projet à terminer");
+  await page.goto("/projets"); await expect(page.getByRole("heading", { name: "Actifs" })).toBeVisible(); await ouvrir("Vieux projet"); await page.getByRole("button", { name: "Garder" }).click();
+  const vieille = await page.context().newPage(); await vieille.goto("/projets"); await vieille.getByRole("button", { name: "Supprimer : Vieux projet" }).click();
+  await page.goto(adresse); await page.getByText("Terminées (1)").click(); await page.getByRole("button", { name: "Rouvrir : Ranger" }).click(); await expect(page.getByText("Tâches terminées : 0 sur 1")).toBeVisible();
+  await vieille.getByRole("button", { name: "Oui, supprimer" }).click(); await expect(vieille.getByText(/Ce projet est en cours/)).toBeVisible(); await vieille.close();
+  // Les boutons de la page du projet : terminer, rouvrir, mettre en pause.
+  await page.getByRole("button", { name: "Terminer le projet" }).click(); await page.getByRole("button", { name: "Rouvrir le projet" }).click(); await page.getByRole("button", { name: "Mettre en pause" }).click(); await expect(page.getByRole("button", { name: "Reprendre le projet" })).toBeVisible(); await controler(page, "projet en pause");
+  await page.goto("/projets"); await expect(page.getByRole("heading", { name: "En pause" })).toBeVisible(); await expect(bouton("Vieux projet")).toBeVisible(); await controler(page, "projets à glisser");
   if (hasTouch) { await glisser("Vieux projet", -50); await expect(bouton("Vieux projet")).toBeVisible(); await expect(groupe("Vieux projet")).toHaveCount(0); await expect(page).toHaveURL(/\/projets$/); await glisser("Vieux projet", 0, -60); await expect(groupe("Vieux projet")).toHaveCount(0); }
   await ouvrir("Vieux projet"); await expect(page.getByText(/Sa tâche sera effacée/)).toBeVisible(); await controler(page, "confirmer la suppression");
   await page.getByRole("button", { name: "Garder" }).click(); await expect(bouton("Vieux projet")).toBeFocused(); await page.reload(); await expect(page.getByText("Vieux projet")).toBeVisible();

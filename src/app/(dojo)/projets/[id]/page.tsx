@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { Champ } from "@/components/Formulaire";
 import { Onglets } from "@/components/Onglets";
 import { duree } from "@/domain/dates";
+import { toutFait } from "@/domain/projet/fini";
 import { PRIORITES, STATUTS_PROJET } from "@/domain/projet/schema";
 import { vueProjet } from "@/server/lecture";
 import { espaces, prenoms } from "@/server/lecture-equipes";
 import { creerJalon, creerTache } from "@/server/projets";
 import { moi } from "@/server/supabase";
 import { Activites } from "../Activites";
-import { Ajout, Kanban, LigneJalon, ListeTaches } from "../Actions";
+import { Ajout, BoutonsProjet, Kanban, LigneJalon, ListeTaches } from "../Actions";
 import { Choix } from "../Champs";
 import { Avancement, Echeance, Urgence } from "../Etiquettes";
 
@@ -44,7 +45,7 @@ export default async function Detail({ params, searchParams }: Params) {
         {p.description && <p className="whitespace-pre-line wrap-anywhere">{p.description}</p>}
         <Avancement part={resume?.progression ?? 0} nom={p.nom} />
         <p className="text-sm text-doux">{resume ? <>Tâches terminées : {resume.terminees} sur {resume.total}{resume.en_retard > 0 && <span className="font-bold text-alerte"> · {resume.en_retard} en retard</span>}{reste > 0 && ` · Reste environ ${duree(reste)}`}{passe > 0 && ` · Temps passé : ${duree(passe)}`}</> : "Ajoute une première tâche pour voir l'avancement."}</p>
-        {resume && resume.total === resume.terminees && !cloture && <p className="rounded-2xl bg-teinte px-4 py-3">Toutes les tâches sont faites. Si le projet est fini, passe son statut à « Terminé ».</p>}
+        {modifiable && <BoutonsProjet id={p.id} statut={p.statut} fini={toutFait(resume)} />}
         {modifiable && <Link className="btn-texte self-start px-0" href={`/projets/${p.id}/modifier`}>Modifier le projet</Link>}
       </header>
 

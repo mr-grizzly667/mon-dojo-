@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AideGlisser, AnnonceEffacement, Effacable } from "@/components/Effacer";
+import { toutFait } from "@/domain/projet/fini";
 import type { StatutProjet } from "@/domain/projet/schema";
 import { projets } from "@/server/lecture";
 import { espaces } from "@/server/lecture-equipes";
@@ -16,7 +17,7 @@ const GROUPES: [StatutProjet, string][] = [["actif", "Actifs"], ["pause", "En pa
 export default async function Projets() {
   const [{ jour, profil }, tous, mesEspaces] = await Promise.all([moi(), projets(), espaces()]), equipe = new Map(mesEspaces.filter((e) => !e.personnel).map((e) => [e.id, e.nom])), role = new Map(mesEspaces.map((e) => [e.id, e.role]));
   // Mêmes droits que dans la base : la personne qui a créé le projet, ou qui gère l'équipe.
-  const effacable = (p: (typeof tous)[number]) => { const r = role.get(p.workspace_id); return p.statut !== "actif" && (r === "proprietaire" || r === "administrateur" || (r === "membre" && p.proprietaire_id === profil.id)); };
+  const effacable = (p: (typeof tous)[number]) => { const r = role.get(p.workspace_id); return (p.statut !== "actif" || toutFait(p.resume)) && (r === "proprietaire" || r === "administrateur" || (r === "membre" && p.proprietaire_id === profil.id)); };
   const premier = GROUPES.find(([s]) => tous.some((p) => p.statut === s && effacable(p)))?.[0];
   return (
     <div className="large flex flex-col gap-5">
