@@ -33,6 +33,12 @@ export async function supprimerProjet(id: string): Promise<Retour> {
   redirect("/projets");
 }
 
+/** Depuis la liste : un projet en pause, terminé ou archivé. Un projet actif ne part jamais d'un simple geste. */
+export async function effacerProjet(id: string): Promise<Retour> {
+  if (!uuid.safeParse(id).success) return { erreur: ABSENT };
+  return finir(await (await moi()).sb.from("projects").delete().eq("id", id).in("statut", ["pause", "termine", "archive"]).select("id"));
+}
+
 export async function creerTache(projet: string, _: Retour, f: FormData): Promise<Retour> {
   const r = schemaTacheRapide.safeParse(champs(f)), p = await parent("projects", projet);
   if (!p) return { erreur: ABSENT };

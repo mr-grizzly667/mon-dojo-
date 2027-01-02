@@ -227,6 +227,16 @@ export async function changerStatut(id: string, statut: Statut): Promise<Retour>
   return souci ? { erreur: souci } : {};
 }
 
+/** Un objectif en pause, atteint ou arrêté. Ses missions, notes, points et ceintures partent avec lui. */
+export async function effacerObjectif(id: string): Promise<Retour> {
+  if (!uuid.safeParse(id).success) return { erreur: RATE };
+  const { data, error } = await (await moi()).sb.from("goals").delete().eq("id", id).in("statut", ["pause", "atteint", "abandonne"]).select("id");
+  if (error) return { erreur: "Rien n'a été supprimé. Vérifie ta connexion et réessaie." };
+  if (!data.length) return { erreur: "Cet objectif est actif ou n'existe plus. Recharge la page." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function validerEtape(id: string): Promise<Retour> {
   if (!uuid.safeParse(id).success) return { erreur: RATE };
   const { sb } = await moi();

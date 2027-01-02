@@ -209,11 +209,11 @@ const COL_PROJET = "id,workspace_id,nom,description,categorie,icone,debut,echean
 export async function projets() {
   const { sb, jour } = await moi();
   const [liste, resumes] = await Promise.all([
-    sb.from("projects").select(COL_PROJET).order("echeance").order("cree_le"),
+    sb.from("projects").select(`${COL_PROJET},proprietaire_id`).order("echeance").order("cree_le"),
     sb.rpc("resume_projets", { p_jour: jour, p_projet: null }),
   ]);
   const r = new Map(lu<Resume[]>(resumes).map((x) => [x.project_id, x]));
-  return lu<Projet[]>(liste).map((p) => ({ ...p, resume: r.get(p.id) ?? null }));
+  return lu<(Projet & { proprietaire_id: string | null })[]>(liste).map((p) => ({ ...p, resume: r.get(p.id) ?? null }));
 }
 
 export const vueProjet = cache(async (id: string) => {

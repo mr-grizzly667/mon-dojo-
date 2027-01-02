@@ -12,7 +12,7 @@ export async function entrer(page: Page, qui: "awa" | "koffi" | "ama" | "sam") {
 export async function sInscrire(page: Page, prenom: string) {
   await page.goto("/inscription");
   await page.getByLabel("Prénom ou surnom").fill(prenom);
-  await page.getByLabel("Adresse e-mail").fill(`${prenom.toLowerCase()}-${Date.now()}@exemple.test`);
+  await page.getByLabel("Adresse e-mail").fill(`${prenom.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@exemple.test`);
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 }

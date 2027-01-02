@@ -302,3 +302,37 @@ test("carnet : une note revient à la séance suivante, se retrouve, se corrige 
   await page.getByRole("button", { name: /^Modifier/ }).click(); await page.getByLabel("Ma note").fill(" "); await page.getByRole("button", { name: "Effacer la note" }).click(); await expect(page.getByText("Ta première note s'affichera ici")).toBeVisible();
   expect(erreurs).toEqual([]);
 });
+
+test("glisser pour supprimer : seulement ce qui est en pause ou fini, et jamais sans confirmation", async ({ page, hasTouch, browser }) => {
+  const erreurs = surveiller(page); await sInscrire(page, "Nafi"); await page.waitForURL("**/demarrage");
+  const cdp = await page.context().newCDPSession(page), bouton = (n: string) => page.getByRole("button", { name: `Supprimer : ${n}` }), groupe = (n: string) => page.getByRole("group", { name: `Supprimer : ${n}` });
+  // Un vrai doigt : appuyer, glisser par petits pas, lâcher.
+  const glisser = async (n: string, dx: number, dy = 0) => { const r = (await page.getByText(n, { exact: true }).first().boundingBox())!, x = r.x + Math.min(r.width, 120), y = r.y + r.height / 2; await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
+  const ouvrir = async (n: string) => { if (hasTouch) await glisser(n, -115); else await bouton(n).click(); await expect(groupe(n)).toBeVisible(); };
+
+  // Un projet : actif, il ne se supprime pas depuis la liste ; en pause, si.
+  await page.goto("/projets/nouveau"); await page.getByLabel("Nom du projet").fill("Vieux projet"); await page.getByRole("button", { name: "Créer le projet" }).click(); await page.waitForURL(/projets\/[0-9a-f-]{36}$/); const adresse = page.url();
+  await page.getByLabel("Quoi faire ?").fill("Ranger"); await page.getByRole("button", { name: "Ajouter la tâche" }).click(); await expect(page.getByText("Tâches terminées : 0 sur 1")).toBeVisible();
+  await page.goto("/projets"); await expect(page.getByText("Vieux projet")).toBeVisible(); await expect(bouton("Vieux projet")).toHaveCount(0);
+  await page.goto(`${adresse}/modifier`); await page.getByLabel("Statut").selectOption("pause"); await page.getByRole("button", { name: "Enregistrer" }).click(); await page.waitForURL(adresse);
+  await page.goto("/projets"); await expect(bouton("Vieux projet")).toBeVisible(); await controler(page, "projets à glisser");
+  if (hasTouch) { await glisser("Vieux projet", -50); await expect(bouton("Vieux projet")).toBeVisible(); await expect(groupe("Vieux projet")).toHaveCount(0); await expect(page).toHaveURL(/\/projets$/); await glisser("Vieux projet", 0, -60); await expect(groupe("Vieux projet")).toHaveCount(0); }
+  await ouvrir("Vieux projet"); await expect(page.getByText(/Sa tâche sera effacée/)).toBeVisible(); await controler(page, "confirmer la suppression");
+  await page.getByRole("button", { name: "Garder" }).click(); await expect(bouton("Vieux projet")).toBeFocused(); await page.reload(); await expect(page.getByText("Vieux projet")).toBeVisible();
+  await ouvrir("Vieux projet"); await page.getByRole("button", { name: "Oui, supprimer" }).click(); await expect(page.getByText("« Vieux projet » est supprimé.")).toBeFocused(); await expect(bouton("Vieux projet")).toHaveCount(0);
+  await page.goto(adresse); await expect(page.getByText("Cette page n'existe pas")).toBeVisible();
+
+  // Un objectif : même geste, et la page de l'objectif disparaît aussi.
+  const suivant = page.getByRole("button", { name: /^Continuer/ }); await page.goto("/demarrage");
+  for (const [i, x] of ["Lire davantage", "Pour le plaisir", "Finir 12 livres"].entries()) { await expect(page.getByText(`Question ${i + 1} sur 6`)).toBeVisible(); await page.getByRole("textbox", { name: /\?/ }).fill(x); await suivant.click(); }
+  await expect(page.getByText("Question 4 sur 6")).toBeVisible(); await suivant.click(); await expect(page.getByText("Question 5 sur 6")).toBeVisible(); await suivant.click();
+  await page.getByRole("button", { name: /Lire davantage/ }).click(); await suivant.click(); await page.getByRole("button", { name: "Valider et commencer" }).click(); await page.waitForURL((u) => u.pathname !== "/demarrage");
+  await page.goto("/objectifs"); await expect(bouton("Lire davantage")).toHaveCount(0); await page.getByText("Lire davantage").click(); await page.waitForURL(/objectifs\/[0-9a-f-]{36}$/); const fiche = page.url();
+  await page.getByRole("button", { name: "Mettre en pause" }).click(); await expect(page.getByText("Cet objectif est en pause.", { exact: false })).toBeVisible();
+  await page.goto("/objectifs"); await expect(bouton("Lire davantage")).toBeVisible(); await controler(page, "objectifs à glisser"); await ouvrir("Lire davantage"); await expect(page.getByText(/tes notes, tes points et ta ceinture/)).toBeVisible();
+  await page.getByRole("button", { name: "Oui, supprimer" }).click(); await expect(page.getByText("« Lire davantage » est supprimé.")).toBeVisible(); await page.goto(fiche); await expect(page.getByText("Cette page n'existe pas")).toBeVisible();
+
+  // Dans une équipe, une personne qui ne fait que lire ne voit aucun bouton de suppression.
+  const autre = await (await browser.newContext()).newPage(); await entrer(autre, "koffi"); await autre.goto("/projets"); await expect(autre.locator("h1")).toHaveText("Mes projets"); await expect(autre.getByRole("button", { name: /^Supprimer :/ })).toHaveCount(0); await autre.context().close();
+  expect(erreurs).toEqual([]);
+});
